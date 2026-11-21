@@ -187,7 +187,16 @@ yt-video iframe { position:absolute; inset:0; width:100%; height:100%; border:0;
   .game.sort-mode .messy-pile .empty-pile-note { position:static; transform:none; grid-row:1 / span 2; width:auto; align-self:center; padding:0 16px; }
   .game.sort-mode .reels.messy-pile:not(:has(.reel)) { display:none; }
   .game.sort-mode .reels-panel:has(.reels.messy-pile:not(:has(.reel))) { display:none; }
-  .game.sort-mode .sort-piles .song-pile { min-height:92px; }
+  /* All 10 song piles fit on screen above the tray (5 across, 2 rows), like the Mental Workout grid */
+  .game.sort-mode .sort-piles { grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; padding-top:44px; }
+  .game.sort-mode .sort-piles .song-pile { min-height:0; aspect-ratio:1/1.05; padding:6px; border-radius:10px; }
+  .game.sort-mode .sort-piles .sort-pile-number { font-size:8px; letter-spacing:.04em; line-height:1.25; }
+  .game.sort-mode .sort-piles .sort-pile-title { display:block; margin-top:2px; font:700 8.5px/1.15 Manrope,system-ui,sans-serif; letter-spacing:0; text-transform:none; }
+  .game.sort-mode .sort-piles .sort-pile-count { top:auto; bottom:6px; right:auto; left:6px; font-size:10px; font-weight:600; color:var(--ink); }
+  .game.sort-mode .sort-piles .sort-pile-prompt { display:none; }
+  .game.sort-mode .sort-piles .sort-pile-thumbs { display:none; }
+  .game.sort-mode .sort-piles .sort-pile-mark { right:5px; bottom:5px; width:18px; height:18px; font-size:11px; }
+  .game.sort-mode .sort-piles .song-pile.drop-ready { transform:scale(1.06); }
   .shell { padding-bottom:240px; }
   .game:not(.sort-mode) #progress { z-index:110; }   /* keep the timeline's count under the reel tray */
 
