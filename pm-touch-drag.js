@@ -70,7 +70,10 @@
   function autoScroll() {
     if (!drag) return;
     const edge = 70;
-    const h = window.innerHeight;
+    // On phones the pieces tray covers the bottom of the screen: scroll when the finger nears its top edge.
+    const tray = document.querySelector('.reels-panel');
+    const trayTop = tray && getComputedStyle(tray).position === 'fixed' ? tray.getBoundingClientRect().top : window.innerHeight;
+    const h = Math.min(window.innerHeight, trayTop + 30);
     let dy = 0;
     if (drag.y < edge) dy = -Math.ceil((edge - drag.y) / 5);
     else if (drag.y > h - edge) dy = Math.ceil((drag.y - (h - edge)) / 5);

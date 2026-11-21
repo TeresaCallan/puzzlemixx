@@ -174,6 +174,20 @@ yt-video iframe { position:absolute; inset:0; width:100%; height:100%; border:0;
   .game:not(.sort-mode) .reels:not(.sorted-pile-list) .reel { aspect-ratio:16/9; min-height:0; height:auto; scroll-snap-align:start; }
   .game:not(.sort-mode) .reels > #timeline-heading { left:16px; top:4px; }
   .game:not(.sort-mode) .reels:empty,.game:not(.sort-mode) .reels-panel:has(.reels:empty) { display:none; }
+  /* The Lazy Workout (Sort by song) works the same way: the unsorted pieces sit in the tray at the bottom,
+     and you slide them up onto the song piles. */
+  .game.sort-mode .reels-panel { position:fixed; z-index:120; left:0; right:0; bottom:0; display:block; padding:6px 0 calc(12px + env(safe-area-inset-bottom,0px)); border:0; border-radius:22px 22px 0 0; background:var(--sl-panel); box-shadow:0 -10px 30px #1b162629; }
+  .game.sort-mode .reels-panel::before { content:""; display:block; width:40px; height:5px; margin:0 auto 4px; border-radius:3px; background:#D4CAE3; }
+  .game.sort-mode .reels-panel > .section-heading { display:none; }
+  .game.sort-mode .reels.messy-pile { position:relative; display:grid; min-height:0; grid-template-columns:none; grid-template-rows:repeat(2,auto); grid-auto-flow:column; grid-auto-columns:118px; gap:8px; overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain; scroll-snap-type:x proximity; scroll-padding-inline:16px; padding:40px max(16px,env(safe-area-inset-left,0px)) 4px; border:0; border-radius:0; background:transparent; }
+  .game.sort-mode .reels.messy-pile::before { content:none; }
+  .game.sort-mode .messy-pile .reel, .game.sort-mode .messy-pile .reel:hover, .game.sort-mode .messy-pile .reel:focus-visible { position:relative; left:auto; top:auto; width:auto; aspect-ratio:16/9; min-height:0; height:auto; transform:none; z-index:auto; scroll-snap-align:start; box-shadow:none; border-color:var(--line); }
+  .game.sort-mode .messy-pile .reel.selected { transform:none; z-index:2; }
+  .game.sort-mode .reels > #timeline-heading, .game.sort-mode .reels > .kicker { position:absolute; left:16px; top:4px; }
+  .game.sort-mode .messy-pile .empty-pile-note { position:static; transform:none; grid-row:1 / span 2; width:auto; align-self:center; padding:0 16px; }
+  .game.sort-mode .reels.messy-pile:not(:has(.reel)) { display:none; }
+  .game.sort-mode .reels-panel:has(.reels.messy-pile:not(:has(.reel))) { display:none; }
+  .game.sort-mode .sort-piles .song-pile { min-height:92px; }
   .shell { padding-bottom:240px; }
   .game:not(.sort-mode) #progress { z-index:110; }   /* keep the timeline's count under the reel tray */
 
