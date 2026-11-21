@@ -67,16 +67,23 @@
   }
 
   // Near the top or bottom of the screen, the page scrolls so far-away slots and piles can be reached.
+  // Scroll only when the finger is held near the edge of the visible puzzle area: just under the header at
+  // the top, or just above the pieces tray at the bottom (phones). It doesn't start until the piece has been
+  // moved up into the puzzle area, so lifting a piece out of the tray never sends the page racing down.
   function autoScroll() {
     if (!drag) return;
-    const edge = 70;
-    // On phones the pieces tray covers the bottom of the screen: scroll when the finger nears its top edge.
+    const zone = 56;
     const tray = document.querySelector('.reels-panel');
-    const trayTop = tray && getComputedStyle(tray).position === 'fixed' ? tray.getBoundingClientRect().top : window.innerHeight;
-    const h = Math.min(window.innerHeight, trayTop + 30);
+    const bottom = tray && getComputedStyle(tray).position === 'fixed' ? Math.min(window.innerHeight, tray.getBoundingClientRect().top) : window.innerHeight;
+    const header = document.querySelector('.compact-header.visible, .site-header');
+    const hr = header ? header.getBoundingClientRect() : null;
+    const top = hr && hr.bottom > 0 && getComputedStyle(header).position !== 'static' ? Math.min(hr.bottom, bottom / 2) : 0;
+    if (!drag.armed && drag.y > top + zone && drag.y < bottom - zone) drag.armed = true;
     let dy = 0;
-    if (drag.y < edge) dy = -Math.ceil((edge - drag.y) / 5);
-    else if (drag.y > h - edge) dy = Math.ceil((drag.y - (h - edge)) / 5);
+    if (drag.armed) {
+      if (drag.y < top + zone) dy = -Math.min(9, Math.ceil((top + zone - drag.y) / 6));
+      else if (drag.y > bottom - zone && drag.y < bottom + 40) dy = Math.min(9, Math.ceil((drag.y - (bottom - zone)) / 6));
+    }
     if (dy) { window.scrollBy(0, dy); move(drag.x, drag.y); }
     drag.raf = requestAnimationFrame(autoScroll);
   }
