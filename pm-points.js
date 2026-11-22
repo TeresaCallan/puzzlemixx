@@ -14,15 +14,16 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const ADMIN_EMAIL = (window.PM_ADMIN_EMAIL || 'puzzlemixx@gmail.com').toLowerCase();
-// Round 0 is practice: open play from 16 Nov 2026 until the competition starts on 26 Nov 2026
-// 00:00 UTC. No prizes and no results for practice. Round 1 (the first competition round) starts then;
-// every round is exactly 90 days and starts the moment the previous one ends (Round 1: 26 Nov 2026 – 23 Feb 2027).
-const CONTEST_START = window.PM_CONTEST_START || Date.UTC(2026, 10, 16);
-const ROUND_ONE_END = window.PM_ROUND_ONE_END || Date.UTC(2026, 10, 26);   // end of practice = competition start
+// Round 0 is practice: open play from 16 Nov 2026 until the competition starts. The competition (Round 1)
+// starts the moment the 100th player registers: the database then holds config/contest.startAt (server time).
+// Every round is exactly 90 days and starts the moment the previous one ends. No prizes for practice.
+const START_PLAYERS = 100;
+const CONTEST_START = window.PM_CONTEST_START || Date.UTC(2026, 10, 16);   // practice opened
 const ROUND_MS = (window.PM_ROUND_DAYS || 90) * 86400000;
-function roundAt(t = Date.now()) { return t < ROUND_ONE_END ? 0 : Math.floor((t - ROUND_ONE_END) / ROUND_MS) + 1; }
-function roundStart(k) { return k === 0 ? CONTEST_START : ROUND_ONE_END + (k - 1) * ROUND_MS; }
-function roundEnd(k) { return ROUND_ONE_END + k * ROUND_MS; }
+let contestStartMs = null;   // when Round 1 began (null = not yet)
+function roundAt(t = Date.now()) { return contestStartMs === null || t < contestStartMs ? 0 : Math.floor((t - contestStartMs) / ROUND_MS) + 1; }
+function roundStart(k) { return k === 0 ? CONTEST_START : contestStartMs + (k - 1) * ROUND_MS; }
+function roundEnd(k) { return contestStartMs === null ? Infinity : contestStartMs + k * ROUND_MS; }
 // A player's points in round k (players from before rounds existed keep their total as round 0).
 function roundPointsOf(p, k = roundAt()) {
   const v = p?.roundPts?.[String(k)];
@@ -72,7 +73,7 @@ const EMAIL_KEY = 'pmSignInEmail';
 const NAME_KEY = 'pmSignInName';
 
 const listeners = new Set();
-const state = { configured: false, ready: false, user: null, player: null, isAdmin: false, error: '' };
+const state = { configured: false, ready: false, user: null, player: null, isAdmin: false, error: '', players: null, contestStart: null, startPlayers: START_PLAYERS };
 let auth = null;
 let db = null;
 let unsubscribePlayer = null;
@@ -260,6 +261,32 @@ function playerIdProblem(id) {
 }
 function fallbackId() { return `Player ${Math.floor(1000 + Math.random() * 9000)}`; }
 
+// ---------- Competition start: at 100 registered players ----------
+let counterReady = false;
+let resolveContest;
+const contestReady = new Promise((r) => { resolveContest = r; setTimeout(r, 4000); });
+function watchContest() {
+  onSnapshot(doc(db, 'config', 'players'), (snap) => {
+    counterReady = snap.exists();
+    state.players = snap.exists() ? snap.data().count : null;
+    emit();
+    startContestIfReady();
+  }, () => {});
+  onSnapshot(doc(db, 'config', 'contest'), (snap) => {
+    const at = snap.exists() ? snap.data().startAt : null;
+    contestStartMs = at && typeof at.toMillis === 'function' ? at.toMillis() : null;
+    state.contestStart = contestStartMs;
+    resolveContest();
+    emit();
+  }, () => resolveContest());
+}
+// Once 100 players have registered, the first page to notice starts the competition (the database rules
+// only allow this when the count really is 100 or more, and only once).
+async function startContestIfReady() {
+  if (contestStartMs !== null || !state.user || !(state.players >= START_PLAYERS)) return;
+  try { await setDoc(doc(db, 'config', 'contest'), { startAt: serverTimestamp() }); } catch { /* already started, or not allowed */ }
+}
+
 async function ensurePlayer(user) {
   const ref = doc(db, 'players', user.uid);
   const snap = await getDoc(ref);
@@ -271,7 +298,9 @@ async function ensurePlayer(user) {
         const batch = writeBatch(db);
         batch.set(doc(db, 'playerIds', idKey(id)), { uid: user.uid, at: serverTimestamp() });
         batch.set(ref, { name: id, points: 0, lastEvent: '', createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+        if (counterReady) batch.update(doc(db, 'config', 'players'), { count: increment(1) });   // one more registered player
         await batch.commit();
+        startContestIfReady();
         break;
       } catch (error) { wanted = ''; }   // taken in the meantime: fall back to "Player 1234", which can be changed later
     }
@@ -321,7 +350,7 @@ const PM = {
   roundPoints(player = state.player) { return roundPointsOf(player, roundAt()); },
 
   // Terms agreement, kept privately with the account (only the player and the admin can read it).
-  TERMS_VERSION: 4,
+  TERMS_VERSION: 5,
   async myConsent() {
     if (!state.user || !db) return null;
     try { const snap = await getDoc(doc(db, 'players', state.user.uid, 'private', 'consent')); return snap.exists() ? snap.data() : null; }
@@ -466,6 +495,7 @@ const PM = {
 
   // Called by the puzzles. Saves straight away when signed in, otherwise keeps it until sign-in.
   async record(type, info = {}) {
+    await contestReady;   // know whether the competition has started before naming the event
     if (!['song', 'mental', 'hint', 'share'].includes(type) || !contestOpen()) return { added: false };
     // Tee’s Double Points only scores while it is live (see pm-menu.js).
     if (info.puzzle === 'tee' && window.PMTee && !window.PMTee.isLive()) return { added: false, reason: 'closed' };
@@ -635,6 +665,7 @@ window.PM = PM;
     auth = getAuth(app);
     db = getFirestore(app);
     state.configured = true;
+    watchContest();
     await completeEmailLinkSignIn();
     getRedirectResult(auth).catch((error) => { state.error = googleErrorMessage(error); emit(); });
     onAuthStateChanged(auth, async (user) => {

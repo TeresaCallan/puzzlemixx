@@ -155,8 +155,8 @@ let prizeToClaim = null;
 async function renderRounds() {
   const k = roundNow();
   if (k === 0) {
-    $('#round-kicker').textContent = `PuzzleMixx rewards · Practice · Round 1 starts ${fmtDay(PM.roundEnd(0))}`;
-    $('#my-points-range').textContent = `Practice points, before the competition starts on ${fmtDay(PM.roundEnd(0))}. Everyone starts Round 1 on 0.`;
+    $('#round-kicker').textContent = `PuzzleMixx rewards · Practice · Round 1 starts at ${PM.state.startPlayers} players`;
+    $('#my-points-range').textContent = `Practice points, before the competition starts at ${PM.state.startPlayers} registered players. Everyone starts Round 1 on 0.`;
   } else {
     $('#round-kicker').textContent = `PuzzleMixx rewards · Round ${k} · ${roundLabel(k)}`;
     $('#my-points-range').textContent = `Everything you’ve won and spent in Round ${k} (${roundLabel(k)}). Points start again from 0 each round.`;
@@ -606,10 +606,23 @@ function updateCountdown() {
   const k = roundNow();
   if (countdownRound !== null && k !== countdownRound && PM.state.configured) refreshData();   // a new round has begun
   countdownRound = k;
-  const remaining = Math.max(PM.roundEnd(k) - Date.now(), 0);
   const label = $('#contest-countdown-label');
-  if (label) label.textContent = k === 0 ? 'Competition starts in' : 'Prizes awarded in';
   const el = $('#contest-countdown');
+  const box = el.closest('.contest-countdown');
+  if (k === 0) {   // practice: count up the registered players towards 100
+    const n = PM.state.players;
+    const goal = PM.state.startPlayers;
+    if (label) label.textContent = 'Share your practice wins! Competition starts at 100 players!';
+    el.textContent = typeof n === 'number' ? `${Math.min(n, goal)} / ${goal} players` : `— / ${goal} players`;
+    box?.classList.add('is-countup');
+    box?.style.setProperty('--pm-players', `${Math.min(100, Math.round(((n || 0) / goal) * 100))}%`);
+    return;
+  }
+  box?.classList.remove('is-countup');
+  const cheque = $('#cheque-date');
+  if (cheque) { const d = new Date(PM.roundEnd(k) - 1); cheque.textContent = `${String(d.getDate()).padStart(2, '0')} · ${String(d.getMonth() + 1).padStart(2, '0')} · ${d.getFullYear()}`; }
+  const remaining = Math.max(PM.roundEnd(k) - Date.now(), 0);
+  if (label) label.textContent = 'Prizes awarded in';
   const d = Math.floor(remaining / 86400000);
   const h = Math.floor((remaining % 86400000) / 3600000);
   const m = Math.floor((remaining % 3600000) / 60000);
