@@ -6,8 +6,8 @@
 (function () {
   // Puzzles not released yet: still listed in the menu, greyed out and untappable. Remove a name to open it.
   const CLOSED_PUZZLES = ['hannah'];
-  // The tag shown on each closed puzzle. Hannah’s comes when Nieve’s competition (Round 1) ends: 23 Feb 2027.
-  const COMING_LABEL = { hannah: 'Coming 23 Feb 2027' };
+  // The tag shown on each closed puzzle. Hannah’s comes when Nieve’s competition (Round 1) ends.
+  const COMING_LABEL = { hannah: 'Coming after Round 1' };
   const TEE_ALWAYS_OPEN = false;
   const TEE_LIVE_WINDOWS = true;
   const WINDOWS_PER_DAY = 8;
