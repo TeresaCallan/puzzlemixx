@@ -15,9 +15,9 @@ import {
 
 const ADMIN_EMAIL = (window.PM_ADMIN_EMAIL || 'puzzlemixx@gmail.com').toLowerCase();
 // Round 0 is practice: open play from 16 Nov 2026 until the competition starts. The competition (Round 1)
-// starts the moment the 100th player registers: the database then holds config/contest.startAt (server time).
+// starts the moment the 30th player registers: the database then holds config/contest.startAt (server time).
 // Every round is exactly 90 days and starts the moment the previous one ends. No prizes for practice.
-const START_PLAYERS = 100;
+const START_PLAYERS = 30;
 const CONTEST_START = window.PM_CONTEST_START || Date.UTC(2026, 10, 16);   // practice opened
 const ROUND_MS = (window.PM_ROUND_DAYS || 90) * 86400000;
 let contestStartMs = null;   // when Round 1 began (null = not yet)
@@ -261,7 +261,7 @@ function playerIdProblem(id) {
 }
 function fallbackId() { return `Player ${Math.floor(1000 + Math.random() * 9000)}`; }
 
-// ---------- Competition start: at 100 registered players ----------
+// ---------- Competition start: at 30 registered players ----------
 let counterReady = false;
 let resolveContest;
 const contestReady = new Promise((r) => { resolveContest = r; setTimeout(r, 4000); });
@@ -280,8 +280,8 @@ function watchContest() {
     emit();
   }, () => resolveContest());
 }
-// Once 100 players have registered, the first page to notice starts the competition (the database rules
-// only allow this when the count really is 100 or more, and only once).
+// Once 30 players have registered, the first page to notice starts the competition (the database rules
+// only allow this when the count really is 30 or more, and only once).
 async function startContestIfReady() {
   if (contestStartMs !== null || !state.user || !(state.players >= START_PLAYERS)) return;
   try { await setDoc(doc(db, 'config', 'contest'), { startAt: serverTimestamp() }); } catch { /* already started, or not allowed */ }
@@ -456,7 +456,11 @@ const PM = {
     return true;
   },
 
-  async signOut() { if (auth) await fbSignOut(auth); },
+  // Log out, and forget this player's sign-in details on this device so the next player starts fresh.
+  async signOut() {
+    if (auth) await fbSignOut(auth);
+    ['pmTermsAccepted', 'pmCountry', EMAIL_KEY, NAME_KEY].forEach((k) => { try { localStorage.removeItem(k); } catch { /* ignore */ } });
+  },
 
   // Player IDs
   playerIdProblem,
@@ -646,6 +650,59 @@ const PM = {
 };
 
 window.PM = PM;
+
+// ---------- Log in / Log out on every page (shared phones, tablets and gym computers) ----------
+function accountPill() {
+  if (/admin\.html$/.test(location.pathname)) return;   // the admin page has its own sign-out
+  const onBoard = document.body.classList.contains('leaderboard-page');
+  const anchor = onBoard ? document.querySelector('.leaderboard-nav .back-to-puzzle') : document.querySelector('.masthead .masthead-prizes');
+  if (!anchor) return;
+  const style = document.createElement('style');
+  style.textContent = `.pm-account-pill{order:3;display:inline-flex;align-items:center;gap:8px;padding:4px 4px 4px 12px;border:1px solid #D9CDE8;border-radius:999px;background:#fff;color:#1B1626;font:700 13px Manrope,system-ui,sans-serif;white-space:nowrap;max-width:100%}
+.pm-account-pill[hidden]{display:none}
+.pm-account-pill .pm-acc-name{overflow:hidden;text-overflow:ellipsis;max-width:14ch}
+.pm-account-pill button,.pm-account-pill a{padding:6px 12px;border:0;border-radius:999px;background:#6B2FA3;color:#fff;font:700 12.5px Manrope,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.pm-account-pill.is-out{padding:4px}
+.leaderboard-nav .pm-account-pill{margin-left:auto}`;
+  document.head.appendChild(style);
+  const pill = document.createElement('div');
+  pill.className = 'pm-account-pill';
+  pill.hidden = true;
+  anchor.insertAdjacentElement(onBoard ? 'beforebegin' : 'afterend', pill);
+  const loginHref = onBoard ? '#login' : `leaderboard.html${location.search.includes('puzzle=') ? location.search + '&' : '?'}login#account-card`;
+  let shown = '';
+  const draw = (s) => {
+    if (!s.configured || !s.ready) { pill.hidden = true; return; }
+    const key = s.user && s.player ? `in:${s.player.name}` : 'out';
+    pill.hidden = false;
+    if (key === shown) return;
+    shown = key;
+    pill.classList.toggle('is-out', key === 'out');
+    if (key === 'out') {
+      pill.innerHTML = `<a href="${loginHref}">Log in</a>`;
+      if (onBoard) pill.querySelector('a').addEventListener('click', (e) => { e.preventDefault(); document.getElementById('auth-login')?.click(); document.getElementById('account-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    } else {
+      pill.innerHTML = '<span class="pm-acc-name"></span><button type="button">Log out</button>';
+      pill.querySelector('.pm-acc-name').textContent = s.player.name;
+      pill.querySelector('button').addEventListener('click', async () => {
+        await PM.signOut();
+        if (!onBoard) alertOut();
+      });
+    }
+  };
+  // A short, non-blocking note after logging out on a puzzle page.
+  const alertOut = () => {
+    const n = document.createElement('div');
+    n.setAttribute('role', 'status');
+    n.textContent = 'You’re logged out. The next player can log in.';
+    n.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;padding:12px 18px;border-radius:12px;background:#1B1626;color:#fff;font:700 14px Manrope,system-ui,sans-serif;box-shadow:0 8px 24px #0004';
+    document.body.appendChild(n);
+    setTimeout(() => n.remove(), 4000);
+  };
+  PM.onChange(draw);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', accountPill); else accountPill();
+
 
 (async function start() {
   const config = window.PM_FIREBASE_CONFIG;

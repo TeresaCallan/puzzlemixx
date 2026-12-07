@@ -372,3 +372,12 @@
 /* Under-18 note, right under the 18+ tick box */
 .pm-page .pm-under18 { margin:-4px 2px 2px; padding:8px 12px; border-left:3px solid #E2B33C; border-radius:0 10px 10px 0; background:#fff8e6; color:var(--pm-ink); font:500 .82rem/1.45 Manrope,system-ui,sans-serif; }
 .pm-page .pm-under18 strong { font-weight:800; }
+
+/* Join / Log in switch */
+.pm-auth-switch { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; border:1px solid #D9CDE8; border-radius:14px; background:#F6F2FB; }
+.pm-auth-switch button { padding:9px 8px; border:0; border-radius:10px; background:transparent; color:var(--pm-muted); font:600 13px Manrope,system-ui,sans-serif; cursor:pointer; line-height:1.3; }
+.pm-auth-switch button strong { display:block; color:var(--pm-ink); font-size:14.5px; }
+.pm-auth-switch button[aria-selected="true"] { background:#fff; box-shadow:0 1px 4px #3a1f5a22, inset 0 0 0 1px var(--pm-accent); }
+.pm-auth-switch button[aria-selected="true"] strong { color:var(--pm-accent); }
+.pm-join-only { display:contents; }
+.pm-join-only[hidden] { display:none; }

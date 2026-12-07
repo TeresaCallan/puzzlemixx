@@ -7,7 +7,7 @@
 <title>PuzzleMixx — Approvals</title>
 <link rel="icon" href="assets/puzzlemixx-brand-mark.webp" />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=DM+Serif+Display&family=Manrope:wght@500;600;700&display=swap" />
-<link rel="stylesheet" href="pm.css?v=52" />
+<link rel="stylesheet" href="pm.css?v=53" />
 <style>
   body { margin:0; font-family:Manrope,system-ui,sans-serif; }
   .admin { max-width:900px; margin:0 auto; padding:32px max(16px,env(safe-area-inset-left)) 60px; display:flex; flex-direction:column; gap:20px; }
@@ -67,7 +67,7 @@
     <h2>Round winners</h2>
     <p class="pm-fine">Each round lasts 90 days and points start again from 0. Ties are settled by sudden death: the first tied player to gain points in the next round takes the higher place.</p>
     <div class="list" id="rounds-list"></div>
-    <p class="pm-empty" id="rounds-empty">No round has finished yet. Round 1 starts the moment the 100th player registers and lasts 90 days.</p>
+    <p class="pm-empty" id="rounds-empty">No round has finished yet. Round 1 starts the moment the 30th player registers and lasts 90 days.</p>
   </section>
 
   <section class="leader-card pm-card" id="prize-details" hidden>
@@ -87,7 +87,7 @@
 </main>
 <script src="pm-countries.js?v=2"></script>
 <script src="firebase-config.js?v=5"></script>
-<script type="module" src="pm-points.js?v=26"></script>
+<script type="module" src="pm-points.js?v=27"></script>
 <script src="pm-words.js?v=13"></script>
 <script type="module" src="admin.js?v=10"></script>
 </body>

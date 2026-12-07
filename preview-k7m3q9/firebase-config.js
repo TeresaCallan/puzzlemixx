@@ -14,7 +14,7 @@ window.PM_FIREBASE_CONFIG = {
 // Who can approve +100 stretch bonuses, and where reports and claims are emailed.
 window.PM_ADMIN_EMAIL = 'puzzlemixx@gmail.com';
 
-// Practice opened 16 Nov 2026. The competition (Round 1, 90 days) starts the moment the 100th player
+// Practice opened 16 Nov 2026. The competition (Round 1, 90 days) starts the moment the 30th player
 // registers; the start time is kept in the database (config/contest). Rounds are worked out in pm-points.js.
 window.PM_CONTEST_START = Date.UTC(2026, 10, 16, 0, 0, 0);
 

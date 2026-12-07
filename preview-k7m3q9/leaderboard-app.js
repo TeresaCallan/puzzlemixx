@@ -20,6 +20,7 @@ const fromPuzzle = PUZZLES[params.get('puzzle')] ? params.get('puzzle') : 'nieve
 let events = [];
 let claims = [];
 let board = [];
+let loginMode = false;   // Join (new player) or Log in (existing player)
 let selectedSuccess = null;
 let lastUid = null;
 
@@ -96,7 +97,7 @@ function renderAccount(s) {
   const signedIn = Boolean(s.user && s.player);
   $('#signup-form').hidden = signedIn || $('#signup-sent').hidden === false;
   $('#profile-summary').hidden = !signedIn;
-  $('#account-title').textContent = signedIn ? 'Your PuzzleMixx profile' : 'Join the leaderboard';
+  $('#account-title').textContent = signedIn ? 'Your PuzzleMixx profile' : (loginMode ? 'Log in to PuzzleMixx' : 'Join the leaderboard');
   if (signedIn) {
     $('#signup-sent').hidden = true;
     $('#profile-name').textContent = s.player.name;
@@ -130,12 +131,11 @@ function renderBoard() {
   let rank = 0;
   $('#standings').innerHTML = board.map((p, i) => {
     if (i === 0 || p.points !== board[i - 1].points) rank = i + 1;   // equal points share a place
-    const medal = rank <= 3 && p.points > 0 ? `<span class="winner-ribbon winner-${['first', 'second', 'third'][rank - 1]}" aria-label="${['First', 'Second', 'Third'][rank - 1]} place">${rank}</span>` : `<span class="pm-rank">${rank}</span>`;
+    const medal = rank <= 3 ? `<span class="winner-ribbon winner-${['first', 'second', 'third'][rank - 1]}" aria-label="${['First', 'Second', 'Third'][rank - 1]} place">${rank}</span>` : `<span class="pm-rank">${rank}</span>`;
     return `<li class="standing-row${p.id === me ? ' current' : ''}" data-uid="${p.id}"><span class="standing-name"><span class="standing-person">${medal}${escapeHtml(p.name)}</span>${p.id === me ? '<small>You</small>' : ''}</span><span class="standing-points">${p.points} pts</span></li>`;
   }).join('');
-  // Honest invitations for any top-3 place nobody has claimed yet this round
-  const scoring = board.filter((p) => p.points > 0).length;
-  for (let place = scoring + 1; place <= 3; place += 1) {
+  // Invitations only for top-3 places that no player is in yet; they disappear as players take them
+  for (let place = board.length + 1; place <= 3; place += 1) {
     $('#standings').insertAdjacentHTML('beforeend', `<li class="standing-row pm-open-spot"><span class="standing-name"><span class="standing-person">${place === 1 ? 'Be the first to claim the top spot' : `${PLACE[place]} place is up for grabs`}</span></span><span class="standing-points">— pts</span></li>`);
   }
   $('#standings-empty').hidden = true;
@@ -368,7 +368,26 @@ try { const saved = localStorage.getItem(COUNTRY_KEY); if (saved) $('#signup-cou
 showCountryResult($('#signup-country'), $('#signup-country-result'));
 $('#signup-country').addEventListener('change', () => { $('#signup-country').classList.remove('pm-terms-needed'); showCountryResult($('#signup-country'), $('#signup-country-result')); setStatus($('#account-status'), ''); });
 
+// Join (new player: Player ID, country, terms) or Log in (existing player: just Google or email).
+function setAuthMode(login) {
+  loginMode = login;
+  $('#auth-join').setAttribute('aria-selected', String(!login));
+  $('#auth-login').setAttribute('aria-selected', String(login));
+  document.querySelector('.pm-join-only').hidden = login;
+  document.querySelector('.pm-login-only').hidden = !login;
+  $('#signup-submit').textContent = login ? 'Email me a log-in link' : 'Email me a sign-in link';
+  if (!(PM.state.user && PM.state.player)) $('#account-title').textContent = login ? 'Log in to PuzzleMixx' : 'Join the leaderboard';
+  setStatus($('#account-status'), '');
+}
+$('#auth-join').addEventListener('click', () => setAuthMode(false));
+$('#auth-login').addEventListener('click', () => setAuthMode(true));
+if (/^#login\b/.test(location.hash) || /[?&]login\b/.test(location.search)) {
+  setAuthMode(true);
+  requestAnimationFrame(() => document.getElementById('account-card')?.scrollIntoView({ block: 'start' }));
+}
+
 function termsAccepted() {
+  if (loginMode) return true;   // existing players already agreed when they joined (new terms are asked for after logging in)
   if (!idReady($('#signup-name'))) {
     checkSignupId();
     setStatus($('#account-status'), $('#signup-name').value.trim() ? 'Please choose a Player ID that’s free (see the note under it).' : 'Please choose your PuzzleMixxer Player ID.', 'error');
@@ -395,7 +414,7 @@ $('#signup-terms').addEventListener('change', () => { $('#signup-terms').closest
 $('#signup-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!termsAccepted()) return;
-  const name = $('#signup-name').value.trim();
+  const name = loginMode ? '' : $('#signup-name').value.trim();
   const email = $('#signup-email').value.trim();
   try {
     setStatus($('#account-status'), 'Sending…');
@@ -412,8 +431,8 @@ $('#signup-google').addEventListener('click', async () => {
   button.disabled = true;
   setStatus($('#account-status'), 'Opening Google…');
   try {
-    const done = await PM.signInWithGoogle($('#signup-name').value.trim());
-    setStatus($('#account-status'), done ? 'You’re signed in. Welcome to the leaderboard!' : '', done ? 'ok' : undefined);
+    const done = await PM.signInWithGoogle(loginMode ? '' : $('#signup-name').value.trim());
+    setStatus($('#account-status'), done ? (loginMode ? 'You’re logged in. Welcome back!' : 'You’re signed in. Welcome to the leaderboard!') : '', done ? 'ok' : undefined);
   } catch (error) { setStatus($('#account-status'), error.message, 'error'); }
   finally { button.disabled = !PM.state.configured; }
 });
@@ -440,7 +459,7 @@ $('#signup-resend').addEventListener('click', async () => {
   } catch (error) { setStatus($('#account-status'), error.message || 'The link could not be sent. Please try again.', 'error'); }
   setTimeout(() => { button.disabled = false; }, 30000);   // stop accidental repeat sends
 });
-$('#sign-out').addEventListener('click', () => PM.signOut());
+$('#sign-out').addEventListener('click', async () => { await PM.signOut(); setAuthMode(true); setStatus($('#account-status'), 'You’re logged out. The next player can log in or join below.', 'ok'); });
 $('#edit-name').addEventListener('click', () => { $('#rename-input').value = PM.state.player?.name || ''; $('#rename-form').hidden = false; checkRenameId(); $('#rename-input').focus(); });
 $('#rename-cancel').addEventListener('click', () => { $('#rename-form').hidden = true; });
 $('#rename-form').addEventListener('submit', async (event) => {
@@ -609,10 +628,10 @@ function updateCountdown() {
   const label = $('#contest-countdown-label');
   const el = $('#contest-countdown');
   const box = el.closest('.contest-countdown');
-  if (k === 0) {   // practice: count up the registered players towards 100
+  if (k === 0) {   // practice: count up the registered players towards PM.state.startPlayers (30)
     const n = PM.state.players;
     const goal = PM.state.startPlayers;
-    if (label) label.textContent = 'Share your practice wins! Competition starts at 100 players!';
+    if (label) label.textContent = `Share your practice wins! Competition starts at ${goal} players!`;
     el.textContent = typeof n === 'number' ? `${Math.min(n, goal)} / ${goal} players` : `— / ${goal} players`;
     box?.classList.add('is-countup');
     box?.style.setProperty('--pm-players', `${Math.min(100, Math.round(((n || 0) / goal) * 100))}%`);
