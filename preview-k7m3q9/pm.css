@@ -381,3 +381,11 @@
 .pm-auth-switch button[aria-selected="true"] strong { color:var(--pm-accent); }
 .pm-join-only { display:contents; }
 .pm-join-only[hidden] { display:none; }
+
+/* Big screens (desktop monitors, TVs): use the extra width instead of staying iPad-sized.
+   The page edges line up with the header (68px gutter), up to 2200px of content. */
+@media (min-width:1400px) {
+  .pm-page .leaderboard-main { width:calc(100% - 136px); max-width:2200px; }
+  .pm-page .leaderboard-nav,
+  .pm-page .leaderboard-sticky-inner { width:100%; max-width:none; padding-left:max(68px, calc((100% - 2200px) / 2)); padding-right:max(68px, calc((100% - 2200px) / 2)); }
+}
