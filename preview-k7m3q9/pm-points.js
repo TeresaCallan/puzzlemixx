@@ -369,9 +369,9 @@ const PM = {
     return { canWin };
   },
 
-  // Optional "About you" answers, to learn who plays PuzzleMixx (age range, gender, city, postcode area,
-  // country, how they heard about us, where they usually work out). Private to the player and the admin;
-  // every answer is optional and players can change or delete them at any time (Privacy Notice v4).
+  // "About you": who plays PuzzleMixx. Required to join (legitimate interests, Privacy Notice v4): age range,
+  // gender (or prefer not to say), town or city, postcode area and country. Optional: how they heard about
+  // us and where they usually work out. Private to the player and the admin; players can change them any time.
   ABOUT: {
     ageBand: [['18-24', '18–24'], ['25-34', '25–34'], ['35-44', '35–44'], ['45-54', '45–54'], ['55-64', '55–64'], ['65+', '65 or over'], ['na', 'Prefer not to say']],
     gender: [['female', 'Female'], ['male', 'Male'], ['nonbinary', 'Non-binary'], ['na', 'Prefer not to say']],
@@ -383,15 +383,26 @@ const PM = {
     try { const snap = await getDoc(doc(db, 'about', state.user.uid)); return snap.exists() ? snap.data() : null; }
     catch { return null; }
   },
-  async saveAbout(a = {}) {
-    if (!state.user) throw new Error('Please log in first.');
+  // Keep only the first part of a UK postcode (e.g. "N1 7BB" -> "N1"); other countries' codes are kept as typed.
+  postcodeArea(p) {
+    const t = String(p || '').toUpperCase().replace(/\s+/g, ' ').trim();
+    const uk = t.replace(/ /g, '').match(/^([A-Z]{1,2}[0-9][0-9A-Z]?)([0-9][A-Z]{2})$/);
+    return (uk ? uk[1] : t).slice(0, 10);
+  },
+  aboutComplete(a) { return Boolean(a && a.ageBand && a.gender && a.city && a.postcode && a.country); },
+  cleanAbout(a = {}) {
     const pick = (k) => (PM.ABOUT[k].some(([v]) => v === a[k]) ? a[k] : '');
     const text = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
-    await setDoc(doc(db, 'about', state.user.uid), {
-      v: 1, at: serverTimestamp(), skipped: Boolean(a.skipped),
+    return {
       ageBand: pick('ageBand'), gender: pick('gender'), heard: pick('heard'), workout: pick('workout'),
-      city: text(a.city, 60), postcode: text(a.postcode, 10).toUpperCase(), country: text(a.country, 6).toUpperCase()
-    });
+      city: text(a.city, 60), postcode: PM.postcodeArea(a.postcode), country: text(a.country, 6).toUpperCase()
+    };
+  },
+  async saveAbout(a = {}) {
+    if (!state.user) throw new Error('Please log in first.');
+    const clean = PM.cleanAbout(a);
+    if (!PM.aboutComplete(clean)) throw new Error('Please answer your age range, gender, town or city, postcode area and country.');
+    await setDoc(doc(db, 'about', state.user.uid), { v: 2, at: serverTimestamp(), ...clean });
   },
   async deleteAbout() { if (state.user) await deleteDoc(doc(db, 'about', state.user.uid)); },
   // Admin: everyone's answers, for the "Who's playing" summary.
@@ -490,7 +501,7 @@ const PM = {
   // Log out, and forget this player's sign-in details on this device so the next player starts fresh.
   async signOut() {
     if (auth) await fbSignOut(auth);
-    ['pmTermsAccepted', 'pmCountry', EMAIL_KEY, NAME_KEY].forEach((k) => { try { localStorage.removeItem(k); } catch { /* ignore */ } });
+    ['pmTermsAccepted', 'pmCountry', 'pmAboutPending', EMAIL_KEY, NAME_KEY].forEach((k) => { try { localStorage.removeItem(k); } catch { /* ignore */ } });
   },
 
   // Player IDs

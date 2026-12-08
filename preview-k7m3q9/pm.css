@@ -404,3 +404,6 @@
 .pm-about-group p { position:relative; display:flex; justify-content:space-between; gap:8px; margin:0 0 6px; padding:4px 8px; font-size:13px; }
 .pm-about-group p i { position:absolute; inset:0 auto 0 0; width:var(--w); border-radius:6px; background:#6B2FA31a; z-index:0; }
 .pm-about-group p span,.pm-about-group p b { position:relative; z-index:1; }
+
+.pm-about-join { margin-top:2px; }
+.pm-about .pm-terms-needed, .pm-about-join .pm-terms-needed { outline:2px solid #C0392B; outline-offset:1px; }

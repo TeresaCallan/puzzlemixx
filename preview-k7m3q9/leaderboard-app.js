@@ -308,19 +308,48 @@ $('#consent-form').addEventListener('submit', async (event) => {
   } catch (error) { setStatus($('#consent-status'), error.message, 'error'); }
 });
 
-// ---------- Optional "About you" (asked once after logging in; editable from the profile) ----------
+// ---------- "About you" (required to join, except the last two questions; editable from the profile) ----------
 let aboutChecked = null;
+let aboutRequired = false;
 const ABOUT_KEYS = ['ageBand', 'gender', 'heard', 'workout'];
-ABOUT_KEYS.forEach((k) => PM.ABOUT[k].forEach(([v, label]) => $(`#about-${k}`).append(new Option(label, v))));
+const ABOUT_PENDING = 'pmAboutPending';
+ABOUT_KEYS.forEach((k) => PM.ABOUT[k].forEach(([v, label]) => {
+  $(`#about-${k}`).append(new Option(label, v));
+  $(`#signup-${k}`).append(new Option(label, v));
+}));
 fillCountries($('#about-country'));
+const readAbout = (p) => {
+  const a = { city: $(`#${p}-city`).value, postcode: $(`#${p}-postcode`).value, country: $(`#${p}-country`).value };
+  ABOUT_KEYS.forEach((k) => { a[k] = $(`#${p}-${k}`).value; });
+  return a;
+};
+// Returns an error message for the first missing required answer, or ''.
+function aboutProblem(p) {
+  const need = [['ageBand', 'your age range'], ['gender', 'your gender (or “Prefer not to say”)'], ['city', 'your town or city'], ['postcode', 'the first part of your postcode'], ['country', 'where you live']];
+  for (const [k, words] of need) {
+    const el = $(`#${p}-${k}`);
+    if (!el.value.trim()) { el.classList.add('pm-terms-needed'); el.focus(); return `Please add ${words}.`; }
+  }
+  return '';
+}
+document.querySelectorAll('.pm-about input, .pm-about select').forEach((el) => el.addEventListener('input', () => el.classList.remove('pm-terms-needed')));
+
 async function checkAbout() {
   const uid = PM.state.user?.uid;
   if (!uid || aboutChecked === uid) return;
   aboutChecked = uid;
-  if (!(await PM.myAbout())) openAbout(null);
+  const current = await PM.myAbout();
+  if (PM.aboutComplete(current)) return;
+  let pending = null;
+  try { pending = JSON.parse(localStorage.getItem(ABOUT_PENDING) || 'null'); } catch { /* ignore */ }
+  if (pending && PM.aboutComplete(PM.cleanAbout(pending))) {
+    try { await PM.saveAbout(pending); localStorage.removeItem(ABOUT_PENDING); return; } catch (error) { console.warn(error); }
+  }
+  openAbout(current || pending || null, true);
 }
-async function openAbout(current) {
+async function openAbout(current, required = false) {
   if (current === undefined) current = await PM.myAbout();
+  aboutRequired = required;
   const a = current || {};
   ABOUT_KEYS.forEach((k) => { $(`#about-${k}`).value = a[k] || ''; });
   $('#about-city').value = a.city || '';
@@ -329,28 +358,26 @@ async function openAbout(current) {
   if (!country) { try { country = localStorage.getItem(COUNTRY_KEY) || ''; } catch { /* ignore */ } }
   if (!country) country = (await PM.myConsent())?.country || '';
   $('#about-country').value = country;
-  const hasAnswers = Boolean(current && !current.skipped);
-  $('#about-delete').hidden = !hasAnswers;
-  $('#about-skip').textContent = current ? 'Cancel' : 'Skip for now';
-  setStatus($('#about-status'), '');
+  $('#about-skip').hidden = required;
+  $('#about-close').hidden = required;
+  setStatus($('#about-status'), required ? 'Please answer the questions not marked optional to keep playing for prizes.' : '');
   const d = $('#about-dialog'); if (!d.open) d.showModal();
 }
-$('#edit-about').addEventListener('click', () => openAbout());
-$('#about-skip').addEventListener('click', async () => {
-  const wasNew = $('#about-skip').textContent === 'Skip for now';
-  $('#about-dialog').close();
-  if (wasNew) { try { await PM.saveAbout({ skipped: true }); } catch (error) { console.warn(error); } }
-});
-$('#about-delete').addEventListener('click', async () => {
-  try { await PM.deleteAbout(); await PM.saveAbout({ skipped: true }); $('#about-dialog').close(); }
-  catch (error) { setStatus($('#about-status'), error.message, 'error'); }
-});
+$('#about-dialog').addEventListener('cancel', (e) => { if (aboutRequired) e.preventDefault(); });
+$('#edit-about').addEventListener('click', () => openAbout(undefined, false));
+$('#about-skip').addEventListener('click', () => $('#about-dialog').close());
 $('#about-form').addEventListener('submit', async (event) => {
   event.preventDefault();
-  const a = { city: $('#about-city').value, postcode: $('#about-postcode').value, country: $('#about-country').value };
-  ABOUT_KEYS.forEach((k) => { a[k] = $(`#about-${k}`).value; });
-  try { setStatus($('#about-status'), 'Saving…'); await PM.saveAbout(a); setStatus($('#about-status'), 'Thank you!', 'ok'); setTimeout(() => $('#about-dialog').close(), 700); }
-  catch (error) { setStatus($('#about-status'), error.message, 'error'); }
+  const problem = aboutProblem('about');
+  if (problem) return setStatus($('#about-status'), problem, 'error');
+  try {
+    setStatus($('#about-status'), 'Saving…');
+    await PM.saveAbout(readAbout('about'));
+    try { localStorage.removeItem(ABOUT_PENDING); } catch { /* ignore */ }
+    aboutRequired = false;
+    setStatus($('#about-status'), 'Thank you!', 'ok');
+    setTimeout(() => $('#about-dialog').close(), 700);
+  } catch (error) { setStatus($('#about-status'), error.message, 'error'); }
 });
 
 let lastPoints = null;
@@ -446,13 +473,15 @@ function termsAccepted() {
     $('#signup-country').focus();
     return false;
   }
+  const aboutMissing = aboutProblem('signup');
+  if (aboutMissing) { setStatus($('#account-status'), aboutMissing, 'error'); return false; }
   if (!$('#signup-terms').checked) {
     setStatus($('#account-status'), 'Please tick the box to confirm you’re 18 or over and agree to the Terms & Conditions.', 'error');
     $('#signup-terms').closest('label').classList.add('pm-terms-needed');
     $('#signup-terms').focus();
     return false;
   }
-  try { localStorage.setItem(TERMS_KEY, `v${PM.TERMS_VERSION}`); localStorage.setItem(COUNTRY_KEY, $('#signup-country').value); } catch { /* ignore */ }
+  try { localStorage.setItem(TERMS_KEY, `v${PM.TERMS_VERSION}`); localStorage.setItem(COUNTRY_KEY, $('#signup-country').value); localStorage.setItem(ABOUT_PENDING, JSON.stringify(readAbout('signup'))); } catch { /* ignore */ }
   return true;
 }
 $('#signup-terms').addEventListener('change', () => { $('#signup-terms').closest('label').classList.remove('pm-terms-needed'); setStatus($('#account-status'), ''); });
