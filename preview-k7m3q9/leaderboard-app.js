@@ -271,11 +271,11 @@ async function checkConsent(s) {
   if (!s.user || !s.player || consentChecked === s.user.uid) return;
   consentChecked = s.user.uid;
   const [current, ownId] = await Promise.all([PM.myConsent(), PM.hasOwnId()]);
-  if (current && current.v >= PM.TERMS_VERSION && ownId) return;
+  if (current && current.v >= PM.TERMS_VERSION && ownId) { checkAbout(); return; }
   let local = {};
   try { local = { terms: localStorage.getItem(TERMS_KEY), country: localStorage.getItem(COUNTRY_KEY) }; } catch { /* ignore */ }
   if (ownId && local.terms === `v${PM.TERMS_VERSION}` && local.country) {
-    try { await PM.saveConsent({ age: 'adult', country: local.country }); return; } catch (error) { console.warn(error); }
+    try { await PM.saveConsent({ age: 'adult', country: local.country }); checkAbout(); return; } catch (error) { console.warn(error); }
   }
   openConsent(current);
 }
@@ -304,7 +304,53 @@ $('#consent-form').addEventListener('submit', async (event) => {
     try { localStorage.setItem(TERMS_KEY, `v${PM.TERMS_VERSION}`); localStorage.setItem(COUNTRY_KEY, country); } catch { /* ignore */ }
     refreshData();
     $('#consent-dialog').close();
+    checkAbout();
   } catch (error) { setStatus($('#consent-status'), error.message, 'error'); }
+});
+
+// ---------- Optional "About you" (asked once after logging in; editable from the profile) ----------
+let aboutChecked = null;
+const ABOUT_KEYS = ['ageBand', 'gender', 'heard', 'workout'];
+ABOUT_KEYS.forEach((k) => PM.ABOUT[k].forEach(([v, label]) => $(`#about-${k}`).append(new Option(label, v))));
+fillCountries($('#about-country'));
+async function checkAbout() {
+  const uid = PM.state.user?.uid;
+  if (!uid || aboutChecked === uid) return;
+  aboutChecked = uid;
+  if (!(await PM.myAbout())) openAbout(null);
+}
+async function openAbout(current) {
+  if (current === undefined) current = await PM.myAbout();
+  const a = current || {};
+  ABOUT_KEYS.forEach((k) => { $(`#about-${k}`).value = a[k] || ''; });
+  $('#about-city').value = a.city || '';
+  $('#about-postcode').value = a.postcode || '';
+  let country = a.country || '';
+  if (!country) { try { country = localStorage.getItem(COUNTRY_KEY) || ''; } catch { /* ignore */ } }
+  if (!country) country = (await PM.myConsent())?.country || '';
+  $('#about-country').value = country;
+  const hasAnswers = Boolean(current && !current.skipped);
+  $('#about-delete').hidden = !hasAnswers;
+  $('#about-skip').textContent = current ? 'Cancel' : 'Skip for now';
+  setStatus($('#about-status'), '');
+  const d = $('#about-dialog'); if (!d.open) d.showModal();
+}
+$('#edit-about').addEventListener('click', () => openAbout());
+$('#about-skip').addEventListener('click', async () => {
+  const wasNew = $('#about-skip').textContent === 'Skip for now';
+  $('#about-dialog').close();
+  if (wasNew) { try { await PM.saveAbout({ skipped: true }); } catch (error) { console.warn(error); } }
+});
+$('#about-delete').addEventListener('click', async () => {
+  try { await PM.deleteAbout(); await PM.saveAbout({ skipped: true }); $('#about-dialog').close(); }
+  catch (error) { setStatus($('#about-status'), error.message, 'error'); }
+});
+$('#about-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const a = { city: $('#about-city').value, postcode: $('#about-postcode').value, country: $('#about-country').value };
+  ABOUT_KEYS.forEach((k) => { a[k] = $(`#about-${k}`).value; });
+  try { setStatus($('#about-status'), 'Saving…'); await PM.saveAbout(a); setStatus($('#about-status'), 'Thank you!', 'ok'); setTimeout(() => $('#about-dialog').close(), 700); }
+  catch (error) { setStatus($('#about-status'), error.message, 'error'); }
 });
 
 let lastPoints = null;
@@ -459,7 +505,7 @@ $('#signup-resend').addEventListener('click', async () => {
   } catch (error) { setStatus($('#account-status'), error.message || 'The link could not be sent. Please try again.', 'error'); }
   setTimeout(() => { button.disabled = false; }, 30000);   // stop accidental repeat sends
 });
-$('#sign-out').addEventListener('click', async () => { await PM.signOut(); setAuthMode(true); setStatus($('#account-status'), 'You’re logged out. The next player can log in or join below.', 'ok'); });
+$('#sign-out').addEventListener('click', async () => { aboutChecked = null; consentChecked = null; await PM.signOut(); setAuthMode(true); setStatus($('#account-status'), 'You’re logged out. The next player can log in or join below.', 'ok'); });
 $('#edit-name').addEventListener('click', () => { $('#rename-input').value = PM.state.player?.name || ''; $('#rename-form').hidden = false; checkRenameId(); $('#rename-input').focus(); });
 $('#rename-cancel').addEventListener('click', () => { $('#rename-form').hidden = true; });
 $('#rename-form').addEventListener('submit', async (event) => {

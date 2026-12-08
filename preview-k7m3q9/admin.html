@@ -7,7 +7,7 @@
 <title>PuzzleMixx — Approvals</title>
 <link rel="icon" href="assets/puzzlemixx-brand-mark.webp" />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=DM+Serif+Display&family=Manrope:wght@500;600;700&display=swap" />
-<link rel="stylesheet" href="pm.css?v=54" />
+<link rel="stylesheet" href="pm.css?v=55" />
 <style>
   body { margin:0; font-family:Manrope,system-ui,sans-serif; }
   .admin { max-width:900px; margin:0 auto; padding:32px max(16px,env(safe-area-inset-left)) 60px; display:flex; flex-direction:column; gap:20px; }
@@ -77,6 +77,14 @@
     <p class="pm-empty" id="prize-empty">No winner has sent their details yet. You’ll also get each one by email.</p>
   </section>
 
+  <section class="leader-card pm-card" id="about-card" hidden>
+    <p class="card-kicker">Players</p>
+    <h2>Who’s playing <span id="about-count"></span></h2>
+    <p class="pm-fine">From the optional “About you” questions players answer after logging in. Totals only; each player’s answers stay private. Postcodes are grouped by area (the letters and first number).</p>
+    <div class="pm-about-stats" id="about-stats"></div>
+    <p class="pm-empty" id="about-empty">No answers yet.</p>
+  </section>
+
   <section class="leader-card pm-card" id="decided" hidden>
     <p class="card-kicker">History</p>
     <h2>Recent decisions</h2>
@@ -87,8 +95,8 @@
 </main>
 <script src="pm-countries.js?v=2"></script>
 <script src="firebase-config.js?v=5"></script>
-<script type="module" src="pm-points.js?v=27"></script>
+<script type="module" src="pm-points.js?v=28"></script>
 <script src="pm-words.js?v=13"></script>
-<script type="module" src="admin.js?v=10"></script>
+<script type="module" src="admin.js?v=11"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@
     <link rel="icon" href="assets/puzzlemixx-brand-mark.webp" />
     <link rel="stylesheet" href="styles.css?v=redesign-5" />
     <link rel="stylesheet" href="leaderboard.css?v=redesign-7" />
-    <link rel="stylesheet" href="pm.css?v=54" />
+    <link rel="stylesheet" href="pm.css?v=55" />
   </head>
   <body class="leaderboard-page pm-page">
     <header class="leaderboard-sticky" id="leaderboard-sticky" aria-hidden="true" inert>
@@ -134,7 +134,7 @@
               <span class="profile-avatar" id="profile-avatar">P</span>
               <div><strong id="profile-name"></strong><span id="profile-email"></span></div>
               <button class="pm-prize-button" id="open-prize" type="button" hidden>🏆 Claim your prize</button>
-              <div class="profile-controls"><button class="text-action" id="edit-name" type="button">Change Player ID</button><button class="text-action" id="sign-out" type="button">Log out</button></div>
+              <div class="profile-controls"><button class="text-action" id="edit-name" type="button">Change Player ID</button><button class="text-action" id="edit-about" type="button">About you</button><button class="text-action" id="sign-out" type="button">Log out</button></div>
             </div>
             <form id="rename-form" class="pm-form pm-inline" hidden>
               <label>New Player ID<input id="rename-input" maxlength="20" required /></label>
@@ -205,6 +205,24 @@
     </dialog>
 
     <!-- Agree to the latest Terms (signed-in players) -->
+    <dialog class="prize-dialog pm-dialog" id="about-dialog" aria-labelledby="about-title">
+      <button class="prize-dialog-close" type="button" data-close-dialog aria-label="Close">×</button>
+      <p class="card-kicker">Optional · takes 20 seconds</p>
+      <h2 id="about-title">Tell us a little about you</h2>
+      <p>This helps us see who plays PuzzleMixx, so we can choose new workouts, music and prizes. Every question is optional. Only you and PuzzleMixx can see your answers, they’re never shown on the leaderboard, and you can change or delete them any time. See our <a href="privacy.html" target="_blank" rel="noopener">Privacy Notice</a>.</p>
+      <form id="about-form" class="pm-form pm-about" novalidate>
+        <label>Age range<select id="about-ageBand"><option value="">Choose…</option></select></label>
+        <label>Gender<select id="about-gender"><option value="">Choose…</option></select></label>
+        <label>Town or city<input id="about-city" maxlength="60" autocomplete="address-level2" placeholder="e.g. Manchester" /></label>
+        <label>Postcode <small>(the first part is enough, e.g. N1 or M14)</small><input id="about-postcode" maxlength="10" autocomplete="postal-code" placeholder="e.g. N1" /></label>
+        <label class="pm-about-wide">Country<select id="about-country"><option value="">Choose your country…</option></select></label>
+        <label>How did you hear about PuzzleMixx?<select id="about-heard"><option value="">Choose…</option></select></label>
+        <label>Where do you usually work out?<select id="about-workout"><option value="">Choose…</option></select></label>
+        <div class="pm-row pm-about-wide"><button class="leader-action" type="submit">Save</button><button class="text-action" type="button" id="about-skip">Skip for now</button><button class="text-action" type="button" id="about-delete" hidden>Delete my answers</button></div>
+      </form>
+      <p class="form-status" id="about-status" aria-live="polite"></p>
+    </dialog>
+
     <dialog class="prize-dialog pm-dialog" id="consent-dialog" aria-labelledby="consent-title">
       <button class="prize-dialog-close" type="button" data-close-dialog aria-label="Close">×</button>
       <p class="card-kicker">Terms &amp; Conditions · version 3</p>
@@ -217,7 +235,6 @@
         <p class="pm-country-result" id="consent-country-result" aria-live="polite"></p>
         <label class="pm-terms-check"><input type="checkbox" id="consent-terms" /><span>I’m 18 or over and I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a></span></label>
         <p class="pm-under18"><strong>Under 18?</strong> Play for fun, or play with your grown-up on their account so your wins count for them.</p>
-              </div>
         <div class="pm-row"><button class="leader-action" type="submit">Save and continue</button></div>
       </form>
       <p class="form-status" id="consent-status" aria-live="polite"></p>
@@ -288,9 +305,9 @@
 
     <script src="pm-countries.js?v=2"></script>
     <script src="firebase-config.js?v=5"></script>
-    <script type="module" src="pm-points.js?v=27"></script>
+    <script type="module" src="pm-points.js?v=28"></script>
     <script src="pm-menu.js?v=8"></script>
-    <script type="module" src="leaderboard-app.js?v=29"></script>
+    <script type="module" src="leaderboard-app.js?v=30"></script>
       <script src="pm-words.js?v=13"></script>
   </body>
 </html>

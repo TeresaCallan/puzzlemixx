@@ -10,7 +10,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, setDoc, writeBatch, collection, query, where, orderBy, limit,
-  getDocs, onSnapshot, serverTimestamp, increment, addDoc
+  getDocs, onSnapshot, serverTimestamp, increment, addDoc, deleteDoc
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const ADMIN_EMAIL = (window.PM_ADMIN_EMAIL || 'puzzlemixx@gmail.com').toLowerCase();
@@ -367,6 +367,37 @@ const PM = {
     batch.update(doc(db, 'players', state.user.uid), { canWin, updatedAt: serverTimestamp() });
     await batch.commit();
     return { canWin };
+  },
+
+  // Optional "About you" answers, to learn who plays PuzzleMixx (age range, gender, city, postcode area,
+  // country, how they heard about us, where they usually work out). Private to the player and the admin;
+  // every answer is optional and players can change or delete them at any time (Privacy Notice v4).
+  ABOUT: {
+    ageBand: [['18-24', '18–24'], ['25-34', '25–34'], ['35-44', '35–44'], ['45-54', '45–54'], ['55-64', '55–64'], ['65+', '65 or over'], ['na', 'Prefer not to say']],
+    gender: [['female', 'Female'], ['male', 'Male'], ['nonbinary', 'Non-binary'], ['na', 'Prefer not to say']],
+    heard: [['youtube', 'YouTube'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['facebook', 'Facebook'], ['friend', 'A friend or family'], ['gym', 'My gym, studio or class'], ['search', 'Search engine'], ['other', 'Somewhere else']],
+    workout: [['gym', 'At a gym'], ['classes', 'Classes or a studio'], ['home', 'At home'], ['outdoors', 'Outdoors'], ['mix', 'A mix of these'], ['new', 'I’m just starting']]
+  },
+  async myAbout() {
+    if (!state.user || !db) return null;
+    try { const snap = await getDoc(doc(db, 'about', state.user.uid)); return snap.exists() ? snap.data() : null; }
+    catch { return null; }
+  },
+  async saveAbout(a = {}) {
+    if (!state.user) throw new Error('Please log in first.');
+    const pick = (k) => (PM.ABOUT[k].some(([v]) => v === a[k]) ? a[k] : '');
+    const text = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    await setDoc(doc(db, 'about', state.user.uid), {
+      v: 1, at: serverTimestamp(), skipped: Boolean(a.skipped),
+      ageBand: pick('ageBand'), gender: pick('gender'), heard: pick('heard'), workout: pick('workout'),
+      city: text(a.city, 60), postcode: text(a.postcode, 10).toUpperCase(), country: text(a.country, 6).toUpperCase()
+    });
+  },
+  async deleteAbout() { if (state.user) await deleteDoc(doc(db, 'about', state.user.uid)); },
+  // Admin: everyone's answers, for the "Who's playing" summary.
+  async allAbout() {
+    const snap = await getDocs(query(collection(db, 'about'), limit(5000)));
+    return snap.docs.map((d) => d.data());
   },
 
   // Prize winners send their delivery details once per round.

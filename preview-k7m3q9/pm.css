@@ -389,3 +389,18 @@
   .pm-page .leaderboard-nav,
   .pm-page .leaderboard-sticky-inner { width:100%; max-width:none; padding-left:max(68px, calc((100% - 2200px) / 2)); padding-right:max(68px, calc((100% - 2200px) / 2)); }
 }
+
+/* Optional "About you" form: two columns on wider screens */
+.pm-about { display:grid; grid-template-columns:1fr 1fr; gap:12px 14px; }
+.pm-about label small { font-weight:500; color:var(--pm-muted); text-transform:none; letter-spacing:0; }
+.pm-about .pm-about-wide { grid-column:1/-1; }
+.pm-about .pm-row { flex-wrap:wrap; gap:10px 16px; align-items:center; }
+@media (max-width:560px) { .pm-about { grid-template-columns:1fr; } }
+
+/* Admin: Who's playing */
+.pm-about-stats { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; margin-top:12px; }
+.pm-about-group { padding:12px 14px; border:1px solid #E2DCEC; border-radius:14px; background:#fff; }
+.pm-about-group h3 { margin:0 0 8px; font:700 13px Manrope,system-ui,sans-serif; color:var(--pm-accent); }
+.pm-about-group p { position:relative; display:flex; justify-content:space-between; gap:8px; margin:0 0 6px; padding:4px 8px; font-size:13px; }
+.pm-about-group p i { position:absolute; inset:0 auto 0 0; width:var(--w); border-radius:6px; background:#6B2FA31a; z-index:0; }
+.pm-about-group p span,.pm-about-group p b { position:relative; z-index:1; }

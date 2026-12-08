@@ -179,6 +179,34 @@ async function loadFairPlay() {
   }
 }
 
+// "Who's playing": totals from the optional About you answers.
+async function loadAbout() {
+  try {
+    const all = (await PM.allAbout()).filter((a) => !a.skipped && (a.ageBand || a.gender || a.city || a.postcode || a.country || a.heard || a.workout));
+    $('#about-count').textContent = all.length ? `(${all.length} ${all.length === 1 ? 'player' : 'players'})` : '';
+    $('#about-empty').hidden = all.length > 0;
+    const label = (k, v) => (PM.ABOUT[k]?.find(([x]) => x === v)?.[1]) || v;
+    const countryName = (c) => { try { return new Intl.DisplayNames(['en-GB'], { type: 'region' }).of(c); } catch { return c; } };
+    const area = (p) => (String(p || '').toUpperCase().replace(/\s+/g, ' ').trim().match(/^[A-Z]{1,2}[0-9][0-9A-Z]?/) || [String(p || '').split(' ')[0]])[0];
+    const groups = [
+      ['Age range', (a) => a.ageBand && label('ageBand', a.ageBand)],
+      ['Gender', (a) => a.gender && label('gender', a.gender)],
+      ['Country', (a) => a.country && countryName(a.country)],
+      ['Town or city', (a) => a.city && a.city.replace(/\b\w/g, (c) => c.toUpperCase())],
+      ['Postcode area', (a) => a.postcode && area(a.postcode)],
+      ['Heard about us from', (a) => a.heard && label('heard', a.heard)],
+      ['Usually works out', (a) => a.workout && label('workout', a.workout)]
+    ];
+    $('#about-stats').innerHTML = all.length ? groups.map(([title, fn]) => {
+      const counts = new Map();
+      all.forEach((a) => { const v = fn(a); if (v) counts.set(v, (counts.get(v) || 0) + 1); });
+      const rows = [...counts].sort((x, y) => y[1] - x[1]).slice(0, 12);
+      const total = rows.reduce((n, r) => n + r[1], 0) || 1;
+      return `<div class="pm-about-group"><h3>${esc(title)}</h3>${rows.length ? rows.map(([v, n]) => `<p><span>${esc(v)}</span><b>${n}</b><i style="--w:${Math.round(n / total * 100)}%"></i></p>`).join('') : '<p class="pm-fine">No answers</p>'}</div>`;
+    }).join('') : '';
+  } catch (error) { console.warn(error); }
+}
+
 async function decide(el, claim, approve) {
   el.querySelectorAll('button').forEach((b) => { b.disabled = true; });
   try {
@@ -201,7 +229,8 @@ PM.onChange((s) => {
   $('#rounds-card').hidden = !s.isAdmin;
   $('#prize-details').hidden = !s.isAdmin;
   $('#fake-card').hidden = !s.isAdmin;
-  if (s.isAdmin && !load.started) { load.started = true; load(); loadRounds(); loadFairPlay(); setInterval(() => { load(); loadRounds(); }, 60000); setInterval(loadFairPlay, 600000); }
+  $('#about-card').hidden = !s.isAdmin;
+  if (s.isAdmin && !load.started) { load.started = true; load(); loadRounds(); loadFairPlay(); loadAbout(); setInterval(() => { load(); loadRounds(); }, 60000); setInterval(loadFairPlay, 600000); }
 });
 
 $('#signin-form').addEventListener('submit', async (e) => {
