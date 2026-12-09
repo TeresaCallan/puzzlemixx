@@ -438,3 +438,8 @@
   .pm-page #standings-title { flex-direction:column; align-items:flex-start; gap:6px; }
   .pm-page .standings-top-word { padding:0; color:#A56A19; font:500 11px/1 "DM Mono",ui-monospace,monospace; letter-spacing:.18em; text-transform:uppercase; }
 }
+@media (max-width:760px) {
+  .pm-page .standings-card .card-heading-row { position:relative; flex-direction:column; align-items:stretch; gap:10px; }
+  .pm-page .standings-card .standings-heading-actions { flex-direction:row; justify-content:flex-end; margin-left:0; }
+  .pm-page .standings-card .standings-heading-actions img { position:absolute; top:-4px; right:0; }
+}
