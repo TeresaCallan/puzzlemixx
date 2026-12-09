@@ -407,3 +407,16 @@
 
 .pm-about-join { margin-top:2px; }
 .pm-about .pm-terms-needed, .pm-about-join .pm-terms-needed { outline:2px solid #C0392B; outline-offset:1px; }
+
+/* Phones: keep the PuzzleMixx word on one line. The brand and Log in share the top row;
+   "Back to the puzzle" drops onto its own row underneath. */
+.brand, .leaderboard-sticky-brand, .standings-exact-brand, .profile-title-brand { white-space:nowrap; }
+@media (max-width:760px) {
+  .pm-page .leaderboard-nav { flex-wrap:wrap; align-items:center; row-gap:6px; column-gap:12px; }
+  .pm-page .leaderboard-nav > .brand { flex:0 0 auto; }
+  .pm-page .leaderboard-nav .pm-account-pill { order:2; margin-left:auto; }
+  .pm-page .leaderboard-nav .back-to-puzzle { order:3; flex:1 0 100%; max-width:none; text-align:left; }
+}
+@media (max-width:380px) {
+  .pm-page .leaderboard-nav > .brand .brand-workouts { display:none; }
+}
