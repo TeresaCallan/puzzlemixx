@@ -432,3 +432,9 @@
 @media (max-width:350px) {
   .pm-page .prize-ribbon { width:28px; height:28px; }
 }
+/* Phones: "Top" becomes a small gold label above the PuzzleMixxers wordmark (like the other card labels),
+   instead of a big word fighting the wordmark for space. */
+@media (max-width:760px) {
+  .pm-page #standings-title { flex-direction:column; align-items:flex-start; gap:6px; }
+  .pm-page .standings-top-word { padding:0; color:#A56A19; font:500 11px/1 "DM Mono",ui-monospace,monospace; letter-spacing:.18em; text-transform:uppercase; }
+}
