@@ -443,3 +443,4 @@
   .pm-page .standings-card .standings-heading-actions { flex-direction:row; justify-content:flex-end; margin-left:0; }
   .pm-page .standings-card .standings-heading-actions img { position:absolute; top:-4px; right:0; }
 }
+@media (max-width:360px) { .pm-page .standings-card .standings-heading-actions img { display:none; } }
