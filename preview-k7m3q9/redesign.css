@@ -199,6 +199,17 @@ yt-video iframe { position:absolute; inset:0; width:100%; height:100%; border:0;
   .game.sort-mode .sort-piles .song-pile.drop-ready { transform:scale(1.06); }
   .shell { padding-bottom:240px; }
   .game:not(.sort-mode) #progress { z-index:110; }   /* keep the timeline's count under the reel tray */
+  /* After The Lazy Workout: the tray holds the 10 sorted song piles. Keep it to the lower part of the
+     screen and let it scroll inside, so The Mental Workout stays visible above it and the page can scroll. */
+  .game.songs-sorted:not(.sort-mode) .reels-panel { display:flex; flex-direction:column; max-height:min(38svh,340px); }
+  .game.songs-sorted:not(.sort-mode) .reels.sorted-pile-list { position:static; flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; touch-action:pan-y; padding:34px max(12px,env(safe-area-inset-left,0px)) 6px; gap:6px; }
+  .game.songs-sorted:not(.sort-mode) .reels.sorted-pile-list > #timeline-heading { position:absolute; left:16px; top:10px; }
+  .game.songs-sorted:not(.sort-mode) .sorted-pile-list .sorted-song-pile { flex:0 0 auto; grid-template-columns:52px minmax(0,1fr); gap:6px; min-height:0; padding:4px; }
+  .game.songs-sorted:not(.sort-mode) .sorted-pile-list .sorted-pile-heading { font-size:8px; padding-left:2px; }
+  .game.songs-sorted:not(.sort-mode) .sorted-pile-list .pile-reels { grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; min-height:0; }
+  .game.songs-sorted:not(.sort-mode) .sorted-pile-list .pile-reels .reel { aspect-ratio:16/9; min-height:0; height:auto; }
+  .game.songs-sorted:not(.sort-mode) .reels-panel:has(.sorted-pile-list:not(:has(.reel))) { display:none; }
+  body.songs-sorted-workspace .shell { padding-bottom:calc(min(38svh,340px) + 8px); }
 
   /* Your rewards: the gold shelf sits on top, 5 across in two rows */
   .game:not(.reward-rail-hidden) { display:block; }
