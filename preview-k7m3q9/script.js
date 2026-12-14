@@ -28,11 +28,13 @@ const SONG_PILES = [
 const SONG_REWARD_MOVIE_CLIPS = new Map(SONG_PILES.map((pile) => [pile.id, [pile.id]]));
 
 // Demo videos shown in the “Won workouts” section (Nieve only). The pop-up reward is always the CompletePeace.
-// Every song now has a Demo; a null entry would fall back to the CompletePeace.
-const DEMO_YOUTUBE_IDS = ["G3b6Um9EDG8", "wvfVoCawaHc", "z2rbMuG6apc", "Di3QLww-0hE", "h-LxT37fA3c", "j679cxZ6aqo", "mYGrYOeCOyM", "jIVsAxK-0FQ", "QMwFLVSTkCQ", "L3bHOhL46Pk"];
+// 14 Dec 2026: the reward is now the LIVE demo (all-gym-footage version, metimeTtime channel).
+// The earlier animated (ethereal) demos stay available behind the “Animated Bonus” button in the player.
+const DEMO_YOUTUBE_IDS = ["kOCcfJmmMOw", "3p_4HLdX2wU", "DpNEmqbUfNI", "d9jp-cB0uT8", "HKmJKGkKIY8", "YSVclhtaVv8", "uDbwFPVcEms", "BqGtklxVFLo", "fUcdu8HDIrM", "pHcbt1rfIqY"];
+const ANIMATED_BONUS_YOUTUBE_IDS = ["G3b6Um9EDG8", "wvfVoCawaHc", "z2rbMuG6apc", "Di3QLww-0hE", "h-LxT37fA3c", "j679cxZ6aqo", "mYGrYOeCOyM", "jIVsAxK-0FQ", "QMwFLVSTkCQ", "L3bHOhL46Pk"];
 const SONG_REWARDS = COMPLETE_PEACE_YOUTUBE_IDS.map((completeId, index) => {
   const videoId = DEMO_YOUTUBE_IDS[index] || completeId;
-  return { url: `https://youtu.be/${videoId}`, videoId, id: index + 1 };
+  return { url: `https://youtu.be/${videoId}`, videoId, animatedId: ANIMATED_BONUS_YOUTUBE_IDS[index] || null, id: index + 1 };
 });
 
 const EXERCISE_TITLES = [
@@ -287,7 +289,24 @@ function awardMentalWorkoutBonus() {
 const wonWorkoutDialog = document.querySelector('#won-workout-dialog');
 const wonWorkoutPlayer = document.querySelector('#won-workout-player');
 const wonWorkoutTitle = document.querySelector('#won-workout-title');
+const wonAnimatedButton = document.querySelector('#won-animated-bonus');
 let wonWorkoutReturnFocus = null;
+let wonWorkoutReward = null;
+let wonShowingAnimated = false;
+
+function showWonWorkoutVideo(animated) {
+  if (!wonWorkoutReward) return;
+  wonShowingAnimated = Boolean(animated && wonWorkoutReward.animatedId);
+  wonWorkoutPlayer.pause?.();
+  wonWorkoutPlayer.src = `yt:${wonShowingAnimated ? wonWorkoutReward.animatedId : wonWorkoutReward.videoId}`;
+  if (wonAnimatedButton) {
+    wonAnimatedButton.hidden = !wonWorkoutReward.animatedId;
+    wonAnimatedButton.textContent = wonShowingAnimated ? 'Back to the live workout' : 'Animated Bonus';
+    wonAnimatedButton.setAttribute('aria-pressed', String(wonShowingAnimated));
+  }
+  wonWorkoutPlayer.play().catch(() => {});
+}
+if (wonAnimatedButton) wonAnimatedButton.addEventListener('click', () => showWonWorkoutVideo(!wonShowingAnimated));
 
 function openWonWorkout(pileId) {
   window.PM_GAME.currentSong = pileId; window.PMShare?.refresh();
@@ -296,9 +315,9 @@ function openWonWorkout(pileId) {
   wonWorkoutReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   wonWorkoutTitle.textContent = `Nieve’s ${EXERCISE_TITLES[pileId - 1]}`;
   wonWorkoutPlayer.muted = false;
-  wonWorkoutPlayer.src = `yt:${reward.videoId}`;
+  wonWorkoutReward = reward;
   if (!wonWorkoutDialog.open) wonWorkoutDialog.showModal();
-  wonWorkoutPlayer.play().catch(() => {});
+  showWonWorkoutVideo(false);
 }
 
 function closeWonWorkout() {
