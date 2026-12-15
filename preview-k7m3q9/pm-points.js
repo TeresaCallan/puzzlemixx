@@ -67,12 +67,13 @@ function roundResults(board, k) {
 }
 const PUZZLES = ['nieve', 'hannah', 'tee'];
 const SHARE_LIMIT = 3;
-const POINTS = { song: 1, mental: 10, share: 5, hint: -5, bonus: 100 };
+const POINTS = { song: 1, mental: 10, share: 5, hint: -5, bonus: 100, quiz: 20 };
 const QUEUE_KEY = 'pmPendingEvents';
 const EMAIL_KEY = 'pmSignInEmail';
 const NAME_KEY = 'pmSignInName';
 
 const listeners = new Set();
+const ANIMATED_LOST_KEY = 'pm-animated-bonus-lost-nieve';
 const state = { configured: false, ready: false, user: null, player: null, isAdmin: false, error: '', players: null, contestStart: null, startPlayers: START_PLAYERS };
 let auth = null;
 let db = null;
@@ -129,6 +130,12 @@ function eventSpec(type, info = {}) {
     const songId = Number(info.songId);
     if (!Number.isInteger(songId) || songId < 1 || songId > 10) return null;
     return { id: `share-${puzzle}-${songId}${roundSuffix()}`, data: { type, points: pointsFor(POINTS.share, puzzle), puzzle, songId, label: info.label || `Shared song ${songId}` } };
+  }
+  if (type === 'quiz') {
+    // Animated Bonus question (Nieve's puzzle): +20 for a right answer, once per song per round.
+    const songId = Number(info.songId);
+    if (puzzle !== 'nieve' || !Number.isInteger(songId) || songId < 1 || songId > 10) return null;
+    return { id: `quiz-${puzzle}-${songId}${roundSuffix()}`, data: { type, points: POINTS.quiz, puzzle, songId, label: String(info.label || `Animated Bonus question, song ${songId}`).slice(0, 120) } };
   }
   if (type === 'hint') {
     const id = `hint-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -539,10 +546,33 @@ const PM = {
     catch { throw new Error('That Player ID is taken. Try another.'); }
   },
 
+  // Animated Bonus button (Nieve's puzzle). Answering "No such thing as Unicorns" takes it away for the whole
+  // playlist until the player clicks "I believe in Unicorns" 3 times on the FAQ page. Kept with the account
+  // (prefs/{uid}) when logged in, and on this device either way.
+  async animatedBonusLost() {
+    const local = Boolean(store.get(ANIMATED_LOST_KEY, false));
+    if (!state.user || !db) return local;
+    try {
+      const snap = await getDoc(doc(db, 'prefs', state.user.uid));
+      if (!snap.exists()) { if (local) await PM.setAnimatedBonusLost(true); return local; }   // answered "c" before logging in
+      const lost = Boolean(snap.data().animatedLost);   // the account decides, so every device agrees
+      if (lost) store.set(ANIMATED_LOST_KEY, true); else store.remove(ANIMATED_LOST_KEY);
+      return lost;
+    } catch { return local; }
+  },
+  async setAnimatedBonusLost(lost) {
+    store.set(ANIMATED_LOST_KEY, Boolean(lost));
+    if (!lost) store.remove(ANIMATED_LOST_KEY);
+    if (state.user && db) {
+      try { await setDoc(doc(db, 'prefs', state.user.uid), { animatedLost: Boolean(lost), at: serverTimestamp() }); }
+      catch (error) { console.warn('PuzzleMixx: could not save the Animated Bonus setting', error); }
+    }
+  },
+
   // Called by the puzzles. Saves straight away when signed in, otherwise keeps it until sign-in.
   async record(type, info = {}) {
     await contestReady;   // know whether the competition has started before naming the event
-    if (!['song', 'mental', 'hint', 'share'].includes(type) || !contestOpen()) return { added: false };
+    if (!['song', 'mental', 'hint', 'share', 'quiz'].includes(type) || !contestOpen()) return { added: false };
     // Tee’s Double Points only scores while it is live (see pm-menu.js).
     if (info.puzzle === 'tee' && window.PMTee && !window.PMTee.isLive()) return { added: false, reason: 'closed' };
     if (window.PMClosed?.(info.puzzle)) return { added: false, reason: 'closed' };   // a puzzle that is offline for now

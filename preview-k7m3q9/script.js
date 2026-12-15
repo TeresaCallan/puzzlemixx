@@ -294,19 +294,124 @@ let wonWorkoutReturnFocus = null;
 let wonWorkoutReward = null;
 let wonShowingAnimated = false;
 
-function showWonWorkoutVideo(animated) {
+// ---------- Animated Bonus question (14–15 Dec 2026) ----------
+// Watching an Animated Bonus video to the end (at least 90% actually played) pops up a question.
+// "win" answers score +20 (once per song per round); "lose" takes the Animated Bonus button away for all of
+// Nieve's Playlist until the player clicks “I believe in Unicorns” 3 times on the FAQ page; "rewatch" offers
+// a Rewatch? button (with an × to dismiss it). Songs without a question yet simply end as before.
+const ANIMATED_BONUS_QUIZ = {
+  1: { question: 'What do Unicorns eat?', answers: [['a', 'Light', 'win'], ['b', 'Rainbows', 'win'], ['c', 'No such thing as Unicorns', 'lose'], ['d', 'What Unicorn?', 'rewatch']] }
+};
+const WATCHED_SHARE = 0.9;
+const bonusQuizDialog = document.querySelector('#bonus-quiz-dialog');
+const bonusQuizBody = document.querySelector('#bonus-quiz-body');
+const bonusRewatchBar = document.querySelector('#bonus-rewatch');
+let animatedLost = false;
+let watchTimer = null;
+let watchedSeconds = 0;
+
+function stopWatchTimer() { clearInterval(watchTimer); watchTimer = null; }
+// Counts only seconds actually played: the position must move forward by about one second per second
+// (jumping ahead or sitting paused doesn't count).
+let lastPosition = null;
+function startWatchTimer() {
+  stopWatchTimer();
+  watchedSeconds = 0;
+  lastPosition = null;
+  watchTimer = setInterval(() => {
+    const now = Number(wonWorkoutPlayer.currentTime);
+    if (Number.isFinite(now) && lastPosition !== null) {
+      const step = now - lastPosition;
+      if (step > 0.2 && step < 2.5) watchedSeconds += step;
+    }
+    lastPosition = Number.isFinite(now) ? now : lastPosition;
+  }, 1000);
+}
+function watchedEnough() {
+  const length = Number(wonWorkoutPlayer.duration);
+  return Number.isFinite(length) && length > 0 ? watchedSeconds >= length * WATCHED_SHARE : false;
+}
+function updateAnimatedButton() {
+  if (!wonAnimatedButton) return;
+  wonAnimatedButton.hidden = !wonWorkoutReward?.animatedId || (animatedLost && !wonShowingAnimated);
+  wonAnimatedButton.textContent = wonShowingAnimated ? 'Back to the live workout' : 'Animated Bonus';
+  wonAnimatedButton.setAttribute('aria-pressed', String(wonShowingAnimated));
+}
+async function refreshAnimatedLost() {
+  try { animatedLost = Boolean(await window.PM?.animatedBonusLost?.()); } catch { /* keep what we had */ }
+  updateAnimatedButton();
+}
+window.addEventListener('pm-ready', refreshAnimatedLost);
+
+function showWonWorkoutVideo(animated, { restart = false } = {}) {
   if (!wonWorkoutReward) return;
-  wonShowingAnimated = Boolean(animated && wonWorkoutReward.animatedId);
+  wonShowingAnimated = Boolean(animated && wonWorkoutReward.animatedId && !animatedLost);
+  if (bonusRewatchBar) bonusRewatchBar.hidden = true;
   wonWorkoutPlayer.pause?.();
+  if (restart) wonWorkoutPlayer.src = '';   // same video again: start it from the beginning
   wonWorkoutPlayer.src = `yt:${wonShowingAnimated ? wonWorkoutReward.animatedId : wonWorkoutReward.videoId}`;
-  if (wonAnimatedButton) {
-    wonAnimatedButton.hidden = !wonWorkoutReward.animatedId;
-    wonAnimatedButton.textContent = wonShowingAnimated ? 'Back to the live workout' : 'Animated Bonus';
-    wonAnimatedButton.setAttribute('aria-pressed', String(wonShowingAnimated));
-  }
+  wonWorkoutPlayer.onended = wonShowingAnimated ? animatedBonusEnded : null;
+  if (wonShowingAnimated) startWatchTimer(); else stopWatchTimer();
+  updateAnimatedButton();
   wonWorkoutPlayer.play().catch(() => {});
 }
 if (wonAnimatedButton) wonAnimatedButton.addEventListener('click', () => showWonWorkoutVideo(!wonShowingAnimated));
+
+function animatedBonusEnded() {
+  const songId = wonWorkoutReward?.id;
+  const enough = watchedEnough();
+  stopWatchTimer();
+  if (!wonShowingAnimated || !enough || !ANIMATED_BONUS_QUIZ[songId]) return;
+  openBonusQuiz(songId);
+}
+
+function quizMessage(html) {
+  bonusQuizBody.innerHTML = `${html}<div class="bonus-quiz-actions"><button class="button button-dark" type="button" data-quiz-close>Close</button></div>`;
+}
+function openBonusQuiz(songId) {
+  const quiz = ANIMATED_BONUS_QUIZ[songId];
+  if (!quiz || !bonusQuizDialog) return;
+  const loggedIn = Boolean(window.PM?.state?.user && window.PM?.state?.player);
+  bonusQuizBody.innerHTML = `
+    <p class="bonus-quiz-kicker">Animated Bonus question · <b>20 points</b></p>
+    <h2 id="bonus-quiz-title">${quiz.question}</h2>
+    ${loggedIn ? '' : '<p class="bonus-quiz-note"><a href="leaderboard.html">Log in</a> to win 20 pts.</p>'}
+    <div class="bonus-quiz-answers">${quiz.answers.map(([letter, text, outcome]) => `<button class="bonus-quiz-answer" type="button" data-outcome="${outcome}" data-letter="${letter}"><b>${letter}.</b> ${text}</button>`).join('')}</div>`;
+  bonusQuizBody.querySelectorAll('.bonus-quiz-answer').forEach((button) => button.addEventListener('click', () => answerBonusQuiz(songId, button.dataset.outcome, button.textContent.trim())));
+  if (!bonusQuizDialog.open) bonusQuizDialog.showModal();
+}
+async function answerBonusQuiz(songId, outcome, answerText) {
+  if (outcome === 'win') {
+    const loggedIn = Boolean(window.PM?.state?.user && window.PM?.state?.player);
+    if (!loggedIn) { quizMessage('<h2>That’s right! 🦄</h2><p><a href="leaderboard.html">Log in</a> to win the 20 points next time.</p>'); return; }
+    quizMessage('<h2>That’s right! 🦄</h2><p>Saving your points…</p>');
+    let result = { added: false };
+    try { result = await window.PM.record('quiz', { puzzle: 'nieve', songId, label: `Animated Bonus question: ${EXERCISE_TITLES[songId - 1]}` }); } catch { /* shown below */ }
+    if (result.added) quizMessage('<h2>That’s right! 🦄</h2><p class="bonus-quiz-points">+20 points</p>');
+    else if (result.reason === 'already') quizMessage('<h2>That’s right! 🦄</h2><p>You’ve already won the 20 points for this song this round.</p>');
+    else quizMessage('<h2>That’s right! 🦄</h2><p>Sorry, your points couldn’t be saved just now. Please try again later.</p>');
+    return;
+  }
+  if (outcome === 'lose') {
+    animatedLost = true;
+    window.PM?.setAnimatedBonusLost?.(true);
+    quizMessage('<h2>Oh no…</h2><p>The Animated Bonus has vanished from Nieve’s Playlist.</p>');
+    bonusQuizDialog.addEventListener('close', () => { if (wonWorkoutDialog.open) showWonWorkoutVideo(false); }, { once: true });
+    return;
+  }
+  // "What Unicorn?": no points, offer a rewatch (with an × to dismiss it).
+  bonusQuizDialog.close();
+  if (bonusRewatchBar) { bonusRewatchBar.hidden = false; bonusRewatchBar.querySelector('[data-rewatch]')?.focus(); }
+}
+if (bonusQuizDialog) {
+  bonusQuizDialog.addEventListener('click', (event) => {
+    if (event.target.closest('[data-quiz-close]') || event.target.closest('.bonus-quiz-x')) bonusQuizDialog.close();
+  });
+}
+if (bonusRewatchBar) {
+  bonusRewatchBar.querySelector('[data-rewatch]')?.addEventListener('click', () => showWonWorkoutVideo(true, { restart: true }));
+  bonusRewatchBar.querySelector('[data-rewatch-close]')?.addEventListener('click', () => { bonusRewatchBar.hidden = true; });
+}
 
 function openWonWorkout(pileId) {
   window.PM_GAME.currentSong = pileId; window.PMShare?.refresh();
@@ -318,9 +423,11 @@ function openWonWorkout(pileId) {
   wonWorkoutReward = reward;
   if (!wonWorkoutDialog.open) wonWorkoutDialog.showModal();
   showWonWorkoutVideo(false);
+  refreshAnimatedLost();
 }
 
 function closeWonWorkout() {
+  stopWatchTimer();
   wonWorkoutPlayer.pause();
   wonWorkoutPlayer.removeAttribute('src');
   wonWorkoutPlayer.load?.();
