@@ -132,10 +132,10 @@ function eventSpec(type, info = {}) {
     return { id: `share-${puzzle}-${songId}${roundSuffix()}`, data: { type, points: pointsFor(POINTS.share, puzzle), puzzle, songId, label: info.label || `Shared song ${songId}` } };
   }
   if (type === 'quiz') {
-    // Animated Bonus question (every puzzle): +20 for a right answer, once per song per round.
+    // Animated Bonus question (every puzzle): +20 for a right answer (+40 on Tee’s Double Points), once per song per round.
     const songId = Number(info.songId);
     if (!puzzle || !Number.isInteger(songId) || songId < 1 || songId > 10) return null;
-    return { id: `quiz-${puzzle}-${songId}${roundSuffix()}`, data: { type, points: POINTS.quiz, puzzle, songId, label: String(info.label || `Animated Bonus question, song ${songId}`).slice(0, 120) } };
+    return { id: `quiz-${puzzle}-${songId}${roundSuffix()}`, data: { type, points: pointsFor(POINTS.quiz, puzzle), puzzle, songId, label: String(info.label || `Animated Bonus question, song ${songId}`).slice(0, 120) } };
   }
   if (type === 'hint') {
     const id = `hint-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -357,7 +357,7 @@ const PM = {
   roundPoints(player = state.player) { return roundPointsOf(player, roundAt()); },
 
   // Terms agreement, kept privately with the account (only the player and the admin can read it).
-  TERMS_VERSION: 5,
+  TERMS_VERSION: 6,
   async myConsent() {
     if (!state.user || !db) return null;
     try { const snap = await getDoc(doc(db, 'players', state.user.uid, 'private', 'consent')); return snap.exists() ? snap.data() : null; }
