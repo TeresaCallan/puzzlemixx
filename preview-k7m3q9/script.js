@@ -338,7 +338,7 @@ function updateAnimatedButton() {
   wonAnimatedButton.setAttribute('aria-pressed', String(wonShowingAnimated));
 }
 async function refreshAnimatedLost() {
-  try { animatedLost = Boolean(await window.PM?.animatedBonusLost?.()); } catch { /* keep what we had */ }
+  try { animatedLost = Boolean(await window.PM?.animatedBonusLost?.('nieve')); } catch { /* keep what we had */ }
   updateAnimatedButton();
 }
 window.addEventListener('pm-ready', refreshAnimatedLost);
@@ -394,7 +394,7 @@ async function answerBonusQuiz(songId, outcome, answerText) {
   }
   if (outcome === 'lose') {
     animatedLost = true;
-    window.PM?.setAnimatedBonusLost?.(true);
+    window.PM?.setAnimatedBonusLost?.(true, 'nieve');
     quizMessage('<h2>Oh no…</h2><p>The Animated Bonus has vanished from Nieve’s Playlist.</p>');
     bonusQuizDialog.addEventListener('close', () => { if (wonWorkoutDialog.open) showWonWorkoutVideo(false); }, { once: true });
     return;

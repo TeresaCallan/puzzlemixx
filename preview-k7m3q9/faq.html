@@ -95,7 +95,7 @@
           button.disabled = true;
           status.textContent = 'Bringing it back…';
           await pmReady;
-          try { await window.PM?.setAnimatedBonusLost?.(false); } catch (e) { /* device copy is cleared anyway */ }
+          try { await window.PM?.setAnimatedBonusLost?.(false, 'nieve'); } catch (e) { /* device copy is cleared anyway */ }
           try { localStorage.removeItem('pm-animated-bonus-lost-nieve'); } catch (e) { /* storage unavailable */ }
           status.innerHTML = 'Your Animated Bonus button is back! <a href="index.html">Go to Nieve’s Puzzle</a>';
         });
