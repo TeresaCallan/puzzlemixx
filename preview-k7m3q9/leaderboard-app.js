@@ -1,10 +1,10 @@
 // PuzzleMixx leaderboard + "My points" profile page.
 const PM = window.PM;
 const CONTEST_START = window.PM_CONTEST_START || Date.UTC(2026, 10, 16);
-// Rolling 90-day rounds (see pm-points.js). Shown to players as Round 1, 2, 3…
+// 90-day rounds with a waiting time between them (see pm-points.js). Shown to players as Round 1, 2, 3…
 const roundNow = () => PM.roundAt();
 const fmtDay = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-const roundLabel = (k) => `${fmtDay(PM.roundStart(k))} – ${fmtDay(PM.roundEnd(k) - 1)}`;
+const roundLabel = (k) => (PM.playStart(k) ? `${fmtDay(PM.playStart(k))} – ${fmtDay(PM.roundEnd(k) - 1)}` : '');
 const PLACE = ['', '1st', '2nd', '3rd'];
 const JOIN_URL = window.PM_JOIN_URL || 'https://www.puzzlemixx.com';
 
@@ -154,15 +154,15 @@ let prizeToClaim = null;
 
 async function renderRounds() {
   const k = roundNow();
-  if (k === 0) {
-    $('#round-kicker').textContent = `PuzzleMixx rewards · Practice · Round 1 starts at ${PM.state.startPlayers} players`;
-    $('#my-points-range').textContent = `Practice points, before the competition starts at ${PM.state.startPlayers} registered players. Everyone starts Round 1 on 0.`;
+  if (!PM.inPlay()) {
+    $('#round-kicker').textContent = `PuzzleMixx rewards · Round ${k} starts at ${PM.playersTarget()} players`;
+    $('#my-points-range').textContent = `Keep your points: everything you win now counts in Round ${k}, which starts when there are ${PM.playersTarget()} registered players.`;
   } else {
     $('#round-kicker').textContent = `PuzzleMixx rewards · Round ${k} · ${roundLabel(k)}`;
-    $('#my-points-range').textContent = `Everything you’ve won and spent in Round ${k} (${roundLabel(k)}). Points start again from 0 each round.`;
+    $('#my-points-range').textContent = `Everything you’ve won and spent towards Round ${k}, including before it started. Everyone goes back to 0 when the 90 days end.`;
   }
   const ended = [];
-  for (let r = k - 1; r >= Math.max(1, k - 3); r -= 1) ended.push(PM.roundResults(rawBoard, r));   // Round 0 is practice: no results
+  for (let r = k - 1; r >= Math.max(1, k - 3); r -= 1) ended.push(PM.roundResults(rawBoard, r));
 
   // Past winners strip
   const strip = $('#past-winners');
@@ -698,15 +698,16 @@ leaderWord.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key =
 let countdownRound = null;
 function updateCountdown() {
   const k = roundNow();
-  if (countdownRound !== null && k !== countdownRound && PM.state.configured) refreshData();   // a new round has begun
-  countdownRound = k;
+  const key = `${k}-${PM.inPlay()}`;
+  if (countdownRound !== null && key !== countdownRound && PM.state.configured) refreshData();   // a round has begun or ended
+  countdownRound = key;
   const label = $('#contest-countdown-label');
   const el = $('#contest-countdown');
   const box = el.closest('.contest-countdown');
-  if (k === 0) {   // practice: count up the registered players towards PM.state.startPlayers (30)
+  if (!PM.inPlay()) {   // waiting: count up the registered players towards the next round's target
     const n = PM.state.players;
-    const goal = PM.state.startPlayers;
-    if (label) label.textContent = `Share your practice wins! Competition starts at ${goal} players!`;
+    const goal = PM.playersTarget();
+    if (label) label.textContent = `Share your wins! Keep your points, game starts at ${goal} players!`;
     el.textContent = typeof n === 'number' ? `${Math.min(n, goal)} / ${goal} players` : `— / ${goal} players`;
     box?.classList.add('is-countup');
     box?.style.setProperty('--pm-players', `${Math.min(100, Math.round(((n || 0) / goal) * 100))}%`);

@@ -6,6 +6,9 @@
 (function () {
   // Puzzles not released yet: still listed in the menu, greyed out and untappable. Remove a name to open it.
   const CLOSED_PUZZLES = ['hannah'];
+  // Hannah’s opens for everyone once Round 1 has ended (pm-points.js remembers it on this device and tells us).
+  const hannahOpenNow = () => { try { return localStorage.getItem('pmHannahOpen') === '1'; } catch { return false; } };
+  if (hannahOpenNow()) CLOSED_PUZZLES.splice(CLOSED_PUZZLES.indexOf('hannah'), 1);
   // The tag shown on each closed puzzle. Hannah’s comes when Nieve’s competition (Round 1) ends.
   const COMING_LABEL = { hannah: 'Coming after Round 1' };
   const TEE_ALWAYS_OPEN = false;
@@ -182,7 +185,32 @@
       a.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); }, true);
     });
     // Visiting the page directly while it is offline goes back to the first puzzle (add ?preview to work on it).
-    if (new RegExp(`/${puzzle}\\.html$`).test(location.pathname) && !preview) location.replace('index.html');
+    // Hannah’s waits a moment for the round news first, in case Round 1 has just ended.
+    if (new RegExp(`/${puzzle}\\.html$`).test(location.pathname) && !preview) {
+      if (puzzle !== 'hannah') location.replace('index.html');
+      else {
+        document.documentElement.style.visibility = 'hidden';
+        const leave = setTimeout(() => { if (!hannahOpenNow()) location.replace('index.html'); else document.documentElement.style.visibility = ''; }, 5000);
+        window.addEventListener('pm-contest', (e) => {
+          if (e.detail?.hannahOpen) { clearTimeout(leave); document.documentElement.style.visibility = ''; }
+          else { clearTimeout(leave); location.replace('index.html'); }
+        }, { once: true });
+      }
+    }
+  });
+  // Round 1 has just ended while the page is open: open Hannah’s in the menu.
+  window.addEventListener('pm-contest', (e) => {
+    if (!e.detail?.hannahOpen || !CLOSED_PUZZLES.includes('hannah')) return;
+    CLOSED_PUZZLES.splice(CLOSED_PUZZLES.indexOf('hannah'), 1);
+    document.querySelectorAll('.playlist-menu a[data-playlist-id="hannah"]').forEach((a) => {
+      a.classList.remove('pm-closed-puzzle');
+      a.setAttribute('href', 'hannah.html');
+      a.removeAttribute('aria-disabled');
+      a.removeAttribute('tabindex');
+      a.removeAttribute('title');
+      a.querySelector('.pm-soon')?.remove();
+      a.replaceWith(a.cloneNode(true));   // drops the click blocker
+    });
   });
 
   function tick() {

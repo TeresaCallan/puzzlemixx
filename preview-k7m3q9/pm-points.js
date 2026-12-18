@@ -14,21 +14,52 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const ADMIN_EMAIL = (window.PM_ADMIN_EMAIL || 'puzzlemixx@gmail.com').toLowerCase();
-// Round 0 is practice: open play from 16 Nov 2026 until the competition starts. The competition (Round 1)
-// starts the moment the 30th player registers: the database then holds config/contest.startAt (server time).
-// Every round is exactly 90 days and starts the moment the previous one ends. No prizes for practice.
+// Rounds (rules changed 17 Dec 2026). Points always count towards the next round to be played:
+// - Before Round 1: everyone plays and keeps their points. Round 1 starts the moment the 30th player
+//   registers, and those points carry into it.
+// - Each round lasts exactly 90 days. Its points decide its prizes; then everyone goes back to 0.
+// - After a round ends there is a waiting time: players keep the points they win, and the next round starts
+//   when there are 50% more registered players than when the last round ended (rounded up).
+// The database holds config/contest = { round, target, startAt? (while a round is on), prevStart? }.
 const START_PLAYERS = 30;
 const CONTEST_START = window.PM_CONTEST_START || Date.UTC(2026, 10, 16);   // practice opened
 const ROUND_MS = (window.PM_ROUND_DAYS || 90) * 86400000;
-let contestStartMs = null;   // when Round 1 began (null = not yet)
-function roundAt(t = Date.now()) { return contestStartMs === null || t < contestStartMs ? 0 : Math.floor((t - contestStartMs) / ROUND_MS) + 1; }
-function roundStart(k) { return k === 0 ? CONTEST_START : contestStartMs + (k - 1) * ROUND_MS; }
-function roundEnd(k) { return contestStartMs === null ? Infinity : contestStartMs + k * ROUND_MS; }
-// A player's points in round k (players from before rounds existed keep their total as round 0).
+const contest = { round: 1, target: START_PLAYERS, startAt: null, prevStart: null };
+let contestStartMs = null;   // when the current (or just-ended) round began playing (null = waiting)
+const nextTarget = (players) => Math.ceil((players || 0) * 1.5);
+// The round whose points are being collected at time t (1, 2, 3…).
+function roundAt(t = Date.now()) {
+  if (contest.startAt !== null && t >= contest.startAt + ROUND_MS) return contest.round + 1;
+  return contest.round;
+}
+// Is a round being played right now (true), or are we waiting for enough players (false)?
+function inPlay(t = Date.now()) { return contest.startAt !== null && t >= contest.startAt && t < contest.startAt + ROUND_MS; }
+// When round k started being played (null if not known or not started).
+function playStart(k) {
+  if (k === contest.round) return contest.startAt;
+  if (k === contest.round - 1) return contest.prevStart;
+  return null;
+}
+// When points for round k began to count: from the end of the round before (practice opening for Round 1).
+function roundStart(k) {
+  if (k <= 1) return CONTEST_START;
+  const s = playStart(k - 1);
+  return s === null ? CONTEST_START : s + ROUND_MS;
+}
+function roundEnd(k) { const s = playStart(k); return s === null ? Infinity : s + ROUND_MS; }
+// Players needed to start the round being waited for.
+function playersTarget() {
+  if (contest.startAt !== null && Date.now() >= contest.startAt + ROUND_MS) return nextTarget(state.players);   // just ended
+  return contest.target;
+}
+// A player's points in round k. Points from before Round 1 (old "round 0") carry into Round 1.
 function roundPointsOf(p, k = roundAt()) {
-  const v = p?.roundPts?.[String(k)];
+  const r = p?.roundPts || {};
+  const v = r[String(k)];
   if (typeof v === 'number') return v;
-  return k === 0 ? (p?.points || 0) : 0;
+  if (k !== 1) return 0;
+  const later = Object.entries(r).filter(([key, n]) => Number(key) >= 2 && typeof n === 'number').reduce((sum, [, n]) => sum + n, 0);
+  return (p?.points || 0) - later;
 }
 const toMs = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : typeof v === 'number' ? v : null);
 
@@ -36,6 +67,7 @@ const toMs = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : type
 // gain points in the next round takes the higher place, then the next, until all three are given.
 function roundResults(board, k) {
   if (k <= 0) return { round: k, start: roundStart(k), end: roundEnd(k), places: [], pending: [], done: true, practice: true };
+  const playFrom = playStart(k);
   // Backstop: 30 days after a round ends, ties still open go to whoever reached their final score first.
   const backstop = Date.now() > roundEnd(k) + 30 * 86400000;
   const scored = board.map((p) => ({ uid: p.id, name: p.name, points: roundPointsOf(p, k), gainAt: toMs(p.firstGain?.[String(k + 1)]), reachedAt: toMs(p.lastAt?.[String(k)]), canWin: p.canWin !== false }))
@@ -63,7 +95,7 @@ function roundResults(board, k) {
     }
     place += slots;
   }
-  return { round: k, start: roundStart(k), end: roundEnd(k), places, pending, done: pending.length === 0 };
+  return { round: k, start: playFrom ?? roundStart(k), end: roundEnd(k), places, pending, done: pending.length === 0 };
 }
 const PUZZLES = ['nieve', 'hannah', 'tee'];
 const SHARE_LIMIT = 3;
@@ -74,7 +106,7 @@ const NAME_KEY = 'pmSignInName';
 
 const listeners = new Set();
 const ANIMATED_LOST_KEY = 'pm-animated-bonus-lost-';
-const state = { configured: false, ready: false, user: null, player: null, isAdmin: false, error: '', players: null, contestStart: null, startPlayers: START_PLAYERS };
+const state = { configured: false, ready: false, user: null, player: null, isAdmin: false, error: '', players: null, contestStart: null, startPlayers: START_PLAYERS, round: 1, inPlay: false, target: START_PLAYERS };
 let auth = null;
 let db = null;
 let unsubscribePlayer = null;
@@ -106,8 +138,9 @@ async function emailAdmin(subject, fields) {
   return data;
 }
 
-// Songs and the Mental Workout can be won once per round, so later rounds add -r1, -r2… to the event name.
-function roundSuffix() { const k = roundAt(); return k === 0 ? '' : `-r${k}`; }
+// Songs and the Mental Workout can be won once per round, so rounds after Round 1 add -r2, -r3… to the event
+// name (Round 1 keeps the plain names used before it, so practice wins count in it).
+function roundSuffix() { const k = roundAt(); return k <= 1 ? '' : `-r${k}`; }
 
 // Tee’s DBL PTS PuzzleMixx scores double (songs, Mental Workout and shared wins; hints still cost 5).
 const pointsFor = (base, puzzle) => base * (puzzle === 'tee' ? 2 : 1);
@@ -236,7 +269,7 @@ async function writeEvent(uid, id, data) {
 function playerPointsUpdate(player, eventId, delta) {
   const k = String(roundAt());
   const update = { points: increment(delta), lastEvent: eventId, updatedAt: serverTimestamp() };
-  if (k === '0' && typeof player?.roundPts?.['0'] !== 'number') update['roundPts.0'] = (player?.points || 0) + delta;
+  if (k === '1' && typeof player?.roundPts?.['1'] !== 'number') update['roundPts.1'] = (player?.points || 0) + delta;   // practice points carry into Round 1
   else update[`roundPts.${k}`] = increment(delta);
   if (delta > 0 && !player?.firstGain?.[k]) update[`firstGain.${k}`] = serverTimestamp();
   update[`lastAt.${k}`] = serverTimestamp();   // when this round's score last changed (sudden-death backstop)
@@ -280,18 +313,70 @@ function watchContest() {
     startContestIfReady();
   }, () => {});
   onSnapshot(doc(db, 'config', 'contest'), (snap) => {
-    const at = snap.exists() ? snap.data().startAt : null;
-    contestStartMs = at && typeof at.toMillis === 'function' ? at.toMillis() : null;
-    state.contestStart = contestStartMs;
+    const d = snap.exists() ? snap.data() : {};
+    const ms = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : null);
+    contest.round = Number.isInteger(d.round) ? d.round : 1;
+    contest.target = Number.isInteger(d.target) ? d.target : START_PLAYERS;
+    contest.startAt = ms(d.startAt);
+    contest.prevStart = ms(d.prevStart);
+    contest.startAtTs = d.startAt || null;   // kept exactly as stored (the rules compare them)
+    contest.prevStartTs = d.prevStart || null;
+    contestStartMs = contest.startAt;
+    syncContestState();
     resolveContest();
     emit();
+    startContestIfReady();
   }, () => resolveContest());
+  setInterval(() => { const was = state.inPlay; syncContestState(); if (was !== state.inPlay) { emit(); startContestIfReady(); } }, 30000);
 }
-// Once 30 players have registered, the first page to notice starts the competition (the database rules
-// only allow this when the count really is 30 or more, and only once).
+function syncContestState() {
+  state.contestStart = contestStartMs;
+  state.round = roundAt();
+  state.inPlay = inPlay();
+  state.target = playersTarget();
+  state.startPlayers = state.target;
+  // Hannah's puzzle opens for everyone once Round 1 has ended.
+  const hannahOpen = state.round >= 2;
+  try { if (hannahOpen) localStorage.setItem('pmHannahOpen', '1'); } catch { /* ignore */ }
+  window.dispatchEvent(new CustomEvent('pm-contest', { detail: { round: state.round, inPlay: state.inPlay, target: state.target, hannahOpen } }));
+  if (!state.inPlay && state.round >= 2) showWaitingMessage();
+}
+// The first signed-in page to notice moves the game on; the database rules check every step.
+let contestBusy = false;
 async function startContestIfReady() {
-  if (contestStartMs !== null || !state.user || !(state.players >= START_PLAYERS)) return;
-  try { await setDoc(doc(db, 'config', 'contest'), { startAt: serverTimestamp() }); } catch { /* already started, or not allowed */ }
+  if (contestBusy || !state.user || !db || !counterReady) return;
+  const now = Date.now();
+  let next = null;
+  if (contest.startAt !== null && now >= contest.startAt + ROUND_MS) {
+    // The round has ended: on to the next one, which needs 50% more players than now.
+    next = { round: contest.round + 1, target: nextTarget(state.players), prevStart: contest.startAtTs };
+  } else if (contest.startAt === null && state.players >= contest.target) {
+    next = { round: contest.round, target: contest.target, startAt: serverTimestamp(), ...(contest.prevStartTs ? { prevStart: contest.prevStartTs } : {}) };
+  }
+  if (!next) return;
+  contestBusy = true;
+  try { await setDoc(doc(db, 'config', 'contest'), next); } catch { /* someone else did it first, or not allowed yet */ }
+  contestBusy = false;
+}
+// "Share your wins!" pop-up: once per player for each waiting time after a round ends.
+function showWaitingMessage() {
+  const key = `pmWaitingShown-${state.round}`;
+  if (store.get(key, false) || document.getElementById('pm-waiting-dialog') || !document.body) return;
+  store.set(key, true);
+  const target = state.target;
+  const dlg = document.createElement('dialog');
+  dlg.id = 'pm-waiting-dialog';
+  dlg.setAttribute('aria-labelledby', 'pm-waiting-title');
+  dlg.style.cssText = 'max-width:min(92vw,440px);padding:26px 24px 20px;border:0;border-top:4px solid #E2B33C;border-radius:22px;background:#fff;color:#1B1626;box-shadow:0 24px 70px #1b162655;text-align:center;font:500 16px/1.45 Manrope,system-ui,sans-serif';
+  dlg.innerHTML = `<p style="margin:0;color:#6B2FA3;font:500 11px 'DM Mono',ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase">Round ${state.round - 1} has ended</p>
+    <h2 id="pm-waiting-title" style="margin:8px 0 10px;font:400 1.9rem/1.15 'DM Serif Display',Georgia,serif;color:#1B1626">Share your wins!</h2>
+    <p style="margin:0 0 6px">Keep your points, game starts at <b>${target}</b> players.</p>
+    <p style="margin:0 0 18px;color:#4F4760;font-size:.92rem">Hannah’s puzzle is open now too.</p>
+    <button type="button" style="padding:11px 26px;border:0;border-radius:999px;background:#1B1626;color:#fff;font:700 15px Manrope,system-ui,sans-serif;cursor:pointer">OK</button>`;
+  dlg.querySelector('button').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('close', () => dlg.remove());
+  document.body.append(dlg);
+  try { dlg.showModal(); } catch { /* ignore */ }
 }
 
 async function ensurePlayer(user) {
@@ -353,11 +438,11 @@ const PM = {
   POINTS,
   onChange(fn) { listeners.add(fn); fn(state); return () => listeners.delete(fn); },
   contestOpen,
-  roundAt, roundStart, roundEnd, roundPointsOf, roundResults,
+  roundAt, roundStart, roundEnd, roundPointsOf, roundResults, inPlay, playStart, playersTarget,
   roundPoints(player = state.player) { return roundPointsOf(player, roundAt()); },
 
   // Terms agreement, kept privately with the account (only the player and the admin can read it).
-  TERMS_VERSION: 6,
+  TERMS_VERSION: 7,
   async myConsent() {
     if (!state.user || !db) return null;
     try { const snap = await getDoc(doc(db, 'players', state.user.uid, 'private', 'consent')); return snap.exists() ? snap.data() : null; }
