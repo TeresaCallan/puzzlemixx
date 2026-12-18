@@ -300,7 +300,17 @@ let wonShowingAnimated = false;
 // Nieve's Playlist until the player clicks “I believe in Unicorns” 3 times on the FAQ page; "rewatch" offers
 // a Rewatch? button (with an × to dismiss it). Songs without a question yet simply end as before.
 const ANIMATED_BONUS_QUIZ = {
-  1: { question: 'What do Unicorns eat?', answers: [['a', 'Light', 'win'], ['b', 'Rainbows', 'win'], ['c', 'No such thing as Unicorns', 'lose'], ['d', 'What Unicorn?', 'rewatch']] }
+  1: { question: 'What do Unicorns eat?', answers: [['a', 'Light', 'win'], ['b', 'Rainbows', 'win'], ['c', 'No such thing as Unicorns', 'lose'], ['d', 'What Unicorn?', 'rewatch']] },
+  // Rainbow science (ages 11–14), approved 17 Dec 2026: right answer +20, other answers nothing.
+  2: { question: 'What makes a rainbow?', answers: [['a', 'Clouds painted by the wind', 'none'], ['b', 'Sunlight bending and bouncing inside raindrops', 'win'], ['c', 'Light reflecting off the ocean', 'none'], ['d', 'Moonlight mixing with fog', 'none']] },
+  3: { question: 'Where must the sun be for you to see a rainbow?', answers: [['a', 'Directly overhead', 'none'], ['b', 'In front of you', 'none'], ['c', 'Behind you', 'win'], ['d', 'Hidden behind a cloud', 'none']] },
+  4: { question: 'Which colour is always on the outside edge of a rainbow?', answers: [['a', 'Violet', 'none'], ['b', 'Green', 'none'], ['c', 'Blue', 'none'], ['d', 'Red', 'win']] },
+  5: { question: 'What shape is a rainbow if you see it from an aeroplane?', answers: [['a', 'A full circle', 'win'], ['b', 'A square', 'none'], ['c', 'A straight line', 'none'], ['d', 'A triangle', 'none']] },
+  6: { question: 'In a double rainbow, how are the colours of the second (outer) rainbow arranged?', answers: [['a', 'The same order as the first', 'none'], ['b', 'The opposite order', 'win'], ['c', 'All white', 'none'], ['d', 'Only red and blue', 'none']] },
+  7: { question: 'What is the science word for white light splitting into its colours?', answers: [['a', 'Evaporation', 'none'], ['b', 'Dispersion', 'win'], ['c', 'Condensation', 'none'], ['d', 'Erosion', 'none']] },
+  8: { question: 'What is a rainbow made by moonlight called?', answers: [['a', 'A moonbow', 'win'], ['b', 'A darkbow', 'none'], ['c', 'A glowbow', 'none'], ['d', 'A nightshade', 'none']] },
+  9: { question: 'Can two people standing apart see exactly the same rainbow?', answers: [['a', 'Yes, everyone sees the same one', 'none'], ['b', 'No, each person sees their own rainbow', 'win'], ['c', 'Only if they hold hands', 'none'], ['d', 'Only on sunny Tuesdays', 'none']] },
+  10: { question: 'How do you call forth a Unicorn?', answers: [['a', 'Do Nieve’s 40 minute workout', 'none'], ['b', 'Feed it rainbows', 'none'], ['c', 'No such thing', 'lose'], ['d', 'You can’t call forth a Unicorn, it has to come to you', 'win']] }
 };
 const WATCHED_SHARE = 0.9;
 const bonusQuizDialog = document.querySelector('#bonus-quiz-dialog');
@@ -399,6 +409,7 @@ async function answerBonusQuiz(songId, outcome, answerText) {
     bonusQuizDialog.addEventListener('close', () => { if (wonWorkoutDialog.open) showWonWorkoutVideo(false); }, { once: true });
     return;
   }
+  if (outcome === 'none') { quizMessage('<h2>Not this time</h2><p>That’s not the right answer.</p>'); return; }
   // "What Unicorn?": no points, offer a rewatch (with an × to dismiss it).
   bonusQuizDialog.close();
   if (bonusRewatchBar) { bonusRewatchBar.hidden = false; bonusRewatchBar.querySelector('[data-rewatch]')?.focus(); }
