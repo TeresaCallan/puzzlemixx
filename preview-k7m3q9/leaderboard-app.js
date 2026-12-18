@@ -110,12 +110,21 @@ function renderAccount(s) {
 }
 
 function renderHistory() {
-  const inContest = events.filter((e) => e.at.getTime() >= PM.roundStart(roundNow()));
+  const inContest = events.filter((e) => e.at.getTime() >= PM.phaseStart());
   const pending = claims.filter((c) => c.status === 'pending');
+  // A record of the player's final score in each round that has ended.
+  const me = PM.state.player;
+  const finals = [];
+  for (let r = roundNow() - 1; r >= 1; r -= 1) {
+    const end = PM.roundEnd(r);
+    const when = Number.isFinite(end) ? fmtDate(new Date(end - 1)) : '';
+    finals.push(`<li class="pm-final"><span class="pm-h-date">${when}</span><span class="pm-h-what"><strong>Round ${r} final score</strong></span><span class="pm-h-pts">${me ? PM.roundPointsOf(me, r) : 0} pts</span></li>`);
+  }
   const rows = [
     ...pending.map((c) => `<li class="pm-pending"><span class="pm-h-date">${fmtDate(c.at)}</span><span class="pm-h-what">${c.isPrivate ? 'Stretch video bonus (private video)' : 'Stretch video bonus'} <em>waiting for approval</em></span><span class="pm-h-pts">+100?</span></li>`),
     ...inContest.map((e) => `<li class="${e.points < 0 ? 'pm-minus' : ''}"><span class="pm-h-date">${fmtDate(e.at)}</span><span class="pm-h-what">${escapeHtml(describe(e))}</span><span class="pm-h-pts">${fmtPts(e.points)}</span></li>`)
   ];
+  rows.push(...finals);   // past rounds after this phase's entries
   $('#points-history').innerHTML = rows.join('');
   $('#history-empty').hidden = rows.length > 0;
 }
@@ -127,7 +136,7 @@ function renderClaims() {
 function renderBoard() {
   const me = PM.state.user?.uid;
   const k = roundNow();
-  board = board.map((p) => ({ ...p, total: p.total ?? p.points, points: PM.roundPointsOf(p, k) })).sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
+  board = board.map((p) => ({ ...p, total: p.total ?? p.points, points: PM.roundPointsOf(p, PM.phaseKey()) })).sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
   let rank = 0;
   $('#standings').innerHTML = board.map((p, i) => {
     if (i === 0 || p.points !== board[i - 1].points) rank = i + 1;   // equal points share a place
@@ -155,11 +164,11 @@ let prizeToClaim = null;
 async function renderRounds() {
   const k = roundNow();
   if (!PM.inPlay()) {
-    $('#round-kicker').textContent = `PuzzleMixx rewards · Round ${k} starts at ${PM.playersTarget()} players`;
-    $('#my-points-range').textContent = `Keep your points: everything you win now counts in Round ${k}, which starts when there are ${PM.playersTarget()} registered players.`;
+    $('#round-kicker').textContent = `PuzzleMixx rewards · Practice · Round ${k} starts at ${PM.playersTarget()} players`;
+    $('#my-points-range').textContent = `Practice points: they don’t count for prizes. Everyone starts Round ${k} on 0 when there are ${PM.playersTarget()} registered players.`;
   } else {
     $('#round-kicker').textContent = `PuzzleMixx rewards · Round ${k} · ${roundLabel(k)}`;
-    $('#my-points-range').textContent = `Everything you’ve won and spent towards Round ${k}, including before it started. Everyone goes back to 0 when the 90 days end.`;
+    $('#my-points-range').textContent = `Everything you’ve won and spent in Round ${k} (${roundLabel(k)}). Everyone starts each round on 0.`;
   }
   const ended = [];
   for (let r = k - 1; r >= Math.max(1, k - 3); r -= 1) ended.push(PM.roundResults(rawBoard, r));
@@ -617,7 +626,7 @@ $('#open-report').addEventListener('click', () => {
   $('#report-sent').hidden = true;
   setStatus($('#report-status'), '');
   $('#report-date').max = new Date().toISOString().slice(0, 10);
-  $('#report-date').min = new Date(PM.roundStart(roundNow())).toISOString().slice(0, 10);
+  $('#report-date').min = new Date(PM.phaseStart()).toISOString().slice(0, 10);
   reportDialog.showModal();
 });
 $('#report-form').addEventListener('submit', async (event) => {
@@ -707,7 +716,7 @@ function updateCountdown() {
   if (!PM.inPlay()) {   // waiting: count up the registered players towards the next round's target
     const n = PM.state.players;
     const goal = PM.playersTarget();
-    if (label) label.textContent = `Share your wins! Keep your points, game starts at ${goal} players!`;
+    if (label) label.textContent = `Share your practice wins! Game starts at ${goal} players!`;
     el.textContent = typeof n === 'number' ? `${Math.min(n, goal)} / ${goal} players` : `— / ${goal} players`;
     box?.classList.add('is-countup');
     box?.style.setProperty('--pm-players', `${Math.min(100, Math.round(((n || 0) / goal) * 100))}%`);

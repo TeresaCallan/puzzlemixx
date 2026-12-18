@@ -14,12 +14,14 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const ADMIN_EMAIL = (window.PM_ADMIN_EMAIL || 'puzzlemixx@gmail.com').toLowerCase();
-// Rounds (rules changed 17 Dec 2026). Points always count towards the next round to be played:
-// - Before Round 1: everyone plays and keeps their points. Round 1 starts the moment the 30th player
-//   registers, and those points carry into it.
-// - Each round lasts exactly 90 days. Its points decide its prizes; then everyone goes back to 0.
-// - After a round ends there is a waiting time: players keep the points they win, and the next round starts
-//   when there are 50% more registered players than when the last round ended (rounded up).
+// Rounds (rules changed 18 Dec 2026):
+// - Before each round there is practice. Practice points don't count for prizes.
+// - Round 1 starts the moment the 30th player registers. Each round lasts exactly 90 days and everyone starts
+//   it on 0; its points decide its prizes.
+// - When a round ends, practice starts again from 0, and the next round starts when there are 50% more
+//   registered players than when the last round ended (rounded up).
+// Points are kept per phase in roundPts: '0' = practice before Round 1, 'p2', 'p3'… = practice before Round 2,
+// 3…, and '1', '2', '3'… = the rounds themselves.
 // The database holds config/contest = { round, target, startAt? (while a round is on), prevStart? }.
 const START_PLAYERS = 30;
 const CONTEST_START = window.PM_CONTEST_START || Date.UTC(2026, 10, 16);   // practice opened
@@ -27,39 +29,51 @@ const ROUND_MS = (window.PM_ROUND_DAYS || 90) * 86400000;
 const contest = { round: 1, target: START_PLAYERS, startAt: null, prevStart: null };
 let contestStartMs = null;   // when the current (or just-ended) round began playing (null = waiting)
 const nextTarget = (players) => Math.ceil((players || 0) * 1.5);
-// The round whose points are being collected at time t (1, 2, 3…).
+// The round being played, or being waited for, at time t (1, 2, 3…).
 function roundAt(t = Date.now()) {
   if (contest.startAt !== null && t >= contest.startAt + ROUND_MS) return contest.round + 1;
   return contest.round;
 }
-// Is a round being played right now (true), or are we waiting for enough players (false)?
+// Is a round being played right now (true), or is it practice (false)?
 function inPlay(t = Date.now()) { return contest.startAt !== null && t >= contest.startAt && t < contest.startAt + ROUND_MS; }
+// Where points go right now: the round's number while it is on, otherwise that round's practice.
+function phaseKey(t = Date.now()) {
+  const k = roundAt(t);
+  if (inPlay(t)) return String(k);
+  return k === 1 ? '0' : `p${k}`;
+}
 // When round k started being played (null if not known or not started).
 function playStart(k) {
   if (k === contest.round) return contest.startAt;
   if (k === contest.round - 1) return contest.prevStart;
   return null;
 }
-// When points for round k began to count: from the end of the round before (practice opening for Round 1).
+function roundEnd(k) { const s = playStart(k); return s === null ? Infinity : s + ROUND_MS; }
+// When the practice before round k began: the end of the round before (launch, for Round 1).
 function roundStart(k) {
   if (k <= 1) return CONTEST_START;
   const s = playStart(k - 1);
   return s === null ? CONTEST_START : s + ROUND_MS;
 }
-function roundEnd(k) { const s = playStart(k); return s === null ? Infinity : s + ROUND_MS; }
+// When the current phase (practice or round) began.
+function phaseStart(t = Date.now()) {
+  const k = roundAt(t);
+  return inPlay(t) ? contest.startAt : roundStart(k);
+}
 // Players needed to start the round being waited for.
 function playersTarget() {
   if (contest.startAt !== null && Date.now() >= contest.startAt + ROUND_MS) return nextTarget(state.players);   // just ended
   return contest.target;
 }
-// A player's points in round k. Points from before Round 1 (old "round 0") carry into Round 1.
-function roundPointsOf(p, k = roundAt()) {
+// A player's points in a phase ('0', 'p2'… practice; 1, 2… rounds). Players from before rounds existed
+// have all their points in practice ('0').
+function roundPointsOf(p, key = phaseKey()) {
   const r = p?.roundPts || {};
-  const v = r[String(k)];
-  if (typeof v === 'number') return v;
-  if (k !== 1) return 0;
-  const later = Object.entries(r).filter(([key, n]) => Number(key) >= 2 && typeof n === 'number').reduce((sum, [, n]) => sum + n, 0);
-  return (p?.points || 0) - later;
+  const k = String(key);
+  if (typeof r[k] === 'number') return r[k];
+  if (k !== '0') return 0;
+  const others = Object.entries(r).filter(([name, n]) => name !== '0' && typeof n === 'number').reduce((sum, [, n]) => sum + n, 0);
+  return (p?.points || 0) - others;
 }
 const toMs = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : typeof v === 'number' ? v : null);
 
@@ -70,7 +84,7 @@ function roundResults(board, k) {
   const playFrom = playStart(k);
   // Backstop: 30 days after a round ends, ties still open go to whoever reached their final score first.
   const backstop = Date.now() > roundEnd(k) + 30 * 86400000;
-  const scored = board.map((p) => ({ uid: p.id, name: p.name, points: roundPointsOf(p, k), gainAt: toMs(p.firstGain?.[String(k + 1)]), reachedAt: toMs(p.lastAt?.[String(k)]), canWin: p.canWin !== false }))
+  const scored = board.map((p) => ({ uid: p.id, name: p.name, points: roundPointsOf(p, k), gainAt: [toMs(p.firstGain?.[`p${k + 1}`]), toMs(p.firstGain?.[String(k + 1)])].filter((x) => x !== null).sort((x, y) => x - y)[0] ?? null, reachedAt: toMs(p.lastAt?.[String(k)]), canWin: p.canWin !== false }))
     .filter((p) => p.points > 0 && p.canWin)   // players outside the prize countries play for fun
     .sort((a, b) => b.points - a.points);
   const places = [];
@@ -138,9 +152,9 @@ async function emailAdmin(subject, fields) {
   return data;
 }
 
-// Songs and the Mental Workout can be won once per round, so rounds after Round 1 add -r2, -r3… to the event
-// name (Round 1 keeps the plain names used before it, so practice wins count in it).
-function roundSuffix() { const k = roundAt(); return k <= 1 ? '' : `-r${k}`; }
+// Songs and the Mental Workout can be won once per phase, so event names end in -r1, -r2… during rounds and
+// -p2, -p3… during practice before Round 2, 3… (practice before Round 1 keeps the plain names).
+function roundSuffix() { const key = phaseKey(); return key === '0' ? '' : key.startsWith('p') ? `-${key}` : `-r${key}`; }
 
 // Tee’s DBL PTS PuzzleMixx scores double (songs, Mental Workout and shared wins; hints still cost 5).
 const pointsFor = (base, puzzle) => base * (puzzle === 'tee' ? 2 : 1);
@@ -267,9 +281,9 @@ async function writeEvent(uid, id, data) {
 
 // Total points, this round's points, and (for sudden death) when the player first gained points this round.
 function playerPointsUpdate(player, eventId, delta) {
-  const k = String(roundAt());
+  const k = phaseKey();
   const update = { points: increment(delta), lastEvent: eventId, updatedAt: serverTimestamp() };
-  if (k === '1' && typeof player?.roundPts?.['1'] !== 'number') update['roundPts.1'] = (player?.points || 0) + delta;   // practice points carry into Round 1
+  if (k === '0' && typeof player?.roundPts?.['0'] !== 'number') update['roundPts.0'] = (player?.points || 0) + delta;
   else update[`roundPts.${k}`] = increment(delta);
   if (delta > 0 && !player?.firstGain?.[k]) update[`firstGain.${k}`] = serverTimestamp();
   update[`lastAt.${k}`] = serverTimestamp();   // when this round's score last changed (sudden-death backstop)
@@ -358,7 +372,7 @@ async function startContestIfReady() {
   try { await setDoc(doc(db, 'config', 'contest'), next); } catch { /* someone else did it first, or not allowed yet */ }
   contestBusy = false;
 }
-// "Share your wins!" pop-up: once per player for each waiting time after a round ends.
+// "Share your practice wins!" pop-up: once per player for each waiting time after a round ends.
 function showWaitingMessage() {
   const key = `pmWaitingShown-${state.round}`;
   if (store.get(key, false) || document.getElementById('pm-waiting-dialog') || !document.body) return;
@@ -369,8 +383,8 @@ function showWaitingMessage() {
   dlg.setAttribute('aria-labelledby', 'pm-waiting-title');
   dlg.style.cssText = 'max-width:min(92vw,440px);padding:26px 24px 20px;border:0;border-top:4px solid #E2B33C;border-radius:22px;background:#fff;color:#1B1626;box-shadow:0 24px 70px #1b162655;text-align:center;font:500 16px/1.45 Manrope,system-ui,sans-serif';
   dlg.innerHTML = `<p style="margin:0;color:#6B2FA3;font:500 11px 'DM Mono',ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase">Round ${state.round - 1} has ended</p>
-    <h2 id="pm-waiting-title" style="margin:8px 0 10px;font:400 1.9rem/1.15 'DM Serif Display',Georgia,serif;color:#1B1626">Share your wins!</h2>
-    <p style="margin:0 0 6px">Keep your points, game starts at <b>${target}</b> players.</p>
+    <h2 id="pm-waiting-title" style="margin:8px 0 10px;font:400 1.9rem/1.15 'DM Serif Display',Georgia,serif;color:#1B1626">Share your practice wins!</h2>
+    <p style="margin:0 0 6px">Game starts at <b>${target}</b> players.</p>
     <p style="margin:0 0 18px;color:#4F4760;font-size:.92rem">Hannah’s puzzle is open now too.</p>
     <button type="button" style="padding:11px 26px;border:0;border-radius:999px;background:#1B1626;color:#fff;font:700 15px Manrope,system-ui,sans-serif;cursor:pointer">OK</button>`;
   dlg.querySelector('button').addEventListener('click', () => dlg.close());
@@ -438,8 +452,8 @@ const PM = {
   POINTS,
   onChange(fn) { listeners.add(fn); fn(state); return () => listeners.delete(fn); },
   contestOpen,
-  roundAt, roundStart, roundEnd, roundPointsOf, roundResults, inPlay, playStart, playersTarget,
-  roundPoints(player = state.player) { return roundPointsOf(player, roundAt()); },
+  roundAt, roundStart, roundEnd, roundPointsOf, roundResults, inPlay, playStart, playersTarget, phaseKey, phaseStart,
+  roundPoints(player = state.player) { return roundPointsOf(player, phaseKey()); },
 
   // Terms agreement, kept privately with the account (only the player and the admin can read it).
   TERMS_VERSION: 7,

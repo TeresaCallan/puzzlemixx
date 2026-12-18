@@ -124,9 +124,8 @@ function fairPlayFlags(events) {
 let fairBoard = [];
 async function loadFairPlay() {
   try {
-    const k = PM.roundAt();
-    const since = PM.roundStart(k);
-    fairBoard = (await PM.leaderboard()).map((p) => ({ ...p, pts: PM.roundPointsOf(p, k) }))
+    const since = PM.phaseStart();
+    fairBoard = (await PM.leaderboard()).map((p) => ({ ...p, pts: PM.roundPointsOf(p, PM.phaseKey()) }))
       .filter((p) => p.pts > 0).sort((a, b) => b.pts - a.pts).slice(0, 50);
     const flagged = [];
     for (const p of fairBoard) {
