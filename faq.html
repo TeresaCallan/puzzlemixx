@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>PuzzleMixx — Privacy Notice</title>
+    <link rel="icon" href="assets/puzzlemixx-brand-mark.webp" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=DM+Serif+Display:ital@0;1&family=Manrope:wght@500;600;700;800&display=swap" />
+    <link rel="stylesheet" href="styles.css?v=redesign-5" />
+    <style>
+      :root { --t-ink:#1B1626; --t-muted:#4F4760; --t-line:#E2DCEC; --t-bg:#F6F4FA; --t-deep:#6B2FA3; --t-gold:#E2B33C; }
+      body.terms-page { margin:0; background:var(--t-bg); color:var(--t-ink); font:500 16px/1.65 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif; }
+      .t-nav { max-width:880px; margin:0 auto; padding:18px max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px)); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+      .t-nav a.t-back { color:var(--t-deep); font:700 14px Manrope,system-ui,sans-serif; text-decoration:none; }
+      .t-nav a.t-back:hover { text-decoration:underline; text-underline-offset:3px; }
+      .t-main { max-width:880px; margin:0 auto; padding:10px max(16px,env(safe-area-inset-right,0px)) 72px max(16px,env(safe-area-inset-left,0px)); }
+      .t-head { padding:28px clamp(20px,4vw,40px); border:1px solid #E6D6B0; border-radius:24px; background:linear-gradient(120deg,#FFFFFF 0%,#FBF6FF 50%,#FFF4D6 100%); box-shadow:0 20px 50px #6B2FA314; }
+      .t-kicker { margin:0 0 6px; color:var(--t-muted); font:500 11px "DM Mono",ui-monospace,monospace; letter-spacing:.14em; text-transform:uppercase; }
+      .t-head h1 { margin:0; color:var(--t-deep); font:400 clamp(2.1rem,5vw,3.1rem)/1.05 "DM Serif Display",Georgia,serif; letter-spacing:-.025em; text-wrap:balance; }
+      .t-head p { margin:12px 0 0; color:var(--t-muted); max-width:62ch; }
+      .t-test { margin:22px 0 0; padding:18px 20px; border:1px solid #E3C46A; border-radius:16px; background:linear-gradient(135deg,#FFFAEB,#FDEBB5); }
+      .t-test h2 { margin:0 0 6px; color:#4A3304; font:400 1.35rem/1.2 "DM Serif Display",Georgia,serif; }
+      .t-test p { margin:0; color:#4A3304; }
+      .t-test p + p { margin-top:8px; }
+      .t-toc { margin:26px 0 8px; padding:16px 20px; border:1px solid var(--t-line); border-radius:16px; background:#fff; }
+      .t-toc ol { margin:6px 0 0; padding-left:22px; columns:2 260px; column-gap:28px; }
+      .t-toc a { color:var(--t-deep); text-decoration:none; font-weight:700; font-size:.94rem; }
+      .t-toc a:hover { text-decoration:underline; text-underline-offset:3px; }
+      section.t-sec { margin-top:30px; }
+      section.t-sec h2 { margin:0 0 8px; color:var(--t-deep); font:400 1.55rem/1.15 "DM Serif Display",Georgia,serif; letter-spacing:-.015em; scroll-margin-top:20px; }
+      section.t-sec p, section.t-sec li { max-width:68ch; }
+      section.t-sec ol, section.t-sec ul { padding-left:22px; }
+      section.t-sec li + li { margin-top:6px; }
+      a { color:var(--t-deep); }
+      details.faq { margin-top:14px; padding:16px 20px; border:1px solid var(--t-line); border-radius:16px; background:#fff; }
+      details.faq summary { cursor:pointer; color:var(--t-deep); font:400 1.3rem/1.25 "DM Serif Display",Georgia,serif; }
+      details.faq[open] summary { margin-bottom:8px; }
+      .unicorn-box { margin:14px 0 4px; padding:18px; border:1px solid #E3C46A; border-radius:16px; background:linear-gradient(135deg,#FFFCF2,#FBF2FF); text-align:center; }
+      .unicorn-button { padding:14px 26px; border:0; border-radius:999px; background:linear-gradient(90deg,#ff8fc8,#c49bff,#8fd3ff); color:#1B1626; font:800 17px Manrope,system-ui,sans-serif; cursor:pointer; box-shadow:0 8px 24px #6B2FA333; }
+      .unicorn-button:focus-visible { outline:3px solid #6B2FA3; outline-offset:3px; }
+      .unicorn-button:active { transform:scale(.97); }
+      .unicorn-dots { display:flex; justify-content:center; gap:8px; margin:12px 0 0; font-size:22px; }
+      .unicorn-dots span { opacity:.25; transition:opacity .2s; }
+      .unicorn-dots span.on { opacity:1; }
+      .unicorn-status { min-height:1.5em; margin:10px 0 0; font-weight:700; color:#6B2FA3; }
+      .t-foot { margin-top:40px; padding-top:18px; border-top:1px solid var(--t-line); color:var(--t-muted); font-size:.88rem; }
+    </style>
+  </head>
+  <body class="terms-page">
+    <header class="t-nav">
+      <a class="brand" href="index.html" aria-label="PuzzleMixx home"><span class="brand-mark" aria-hidden="true"><img src="assets/puzzlemixx-brand-mark.webp" alt="" /></span>uzzle<span class="brand-mixx">Mixx</span> <span class="brand-workouts">WORKOUTS</span></a>
+      <nav style="display:flex;gap:16px;flex-wrap:wrap"><a class="t-back" href="index.html">Nieve’s Puzzle</a><a class="t-back" href="leaderboard.html">← Leaderboard</a></nav>
+    </header>
+
+    <main class="t-main">
+      <div class="t-head">
+        <p class="t-kicker">PuzzleMixx · Help</p>
+        <h1>Frequently asked questions</h1>
+      </div>
+
+      <section class="t-sec">
+        <details class="faq" id="animated-bonus">
+          <summary>How do I get the Animated Bonus button back in Nieve’s Puzzle?</summary>
+          <p>Click the button below 3 times.</p>
+          <div class="unicorn-box">
+            <button class="unicorn-button" id="unicorn-button" type="button">I believe in Unicorns</button>
+            <div class="unicorn-dots" aria-hidden="true"><span>🦄</span><span>🦄</span><span>🦄</span></div>
+            <p class="unicorn-status" id="unicorn-status" role="status"></p>
+          </div>
+        </details>
+      </section>
+
+      <p class="t-foot">PuzzleMixx · FAQ · <a href="terms.html">Terms &amp; Conditions</a> · <a href="privacy.html">Privacy</a></p>
+    </main>
+
+    <script src="firebase-config.js?v=5"></script>
+    <script type="module" src="pm-points.js?v=33"></script>
+    <script>
+      (function () {
+        const button = document.getElementById('unicorn-button');
+        const status = document.getElementById('unicorn-status');
+        const dots = document.querySelectorAll('.unicorn-dots span');
+        let clicks = 0;
+        if (location.hash === '#animated-bonus') document.getElementById('animated-bonus').open = true;
+        const pmReady = new Promise((resolve) => {
+          if (window.PM?.state?.ready) resolve();
+          else { window.addEventListener('pm-ready', resolve, { once: true }); setTimeout(resolve, 5000); }
+        });
+        button.addEventListener('click', async () => {
+          if (clicks >= 3) return;
+          clicks += 1;
+          dots.forEach((d, i) => d.classList.toggle('on', i < clicks));
+          if (clicks < 3) { status.textContent = clicks === 1 ? 'Once more with feeling…' : 'One more time!'; return; }
+          button.disabled = true;
+          status.textContent = 'Bringing it back…';
+          await pmReady;
+          try { await window.PM?.setAnimatedBonusLost?.(false, 'nieve'); } catch (e) { /* device copy is cleared anyway */ }
+          try { localStorage.removeItem('pm-animated-bonus-lost-nieve'); } catch (e) { /* storage unavailable */ }
+          status.innerHTML = 'Your Animated Bonus button is back! <a href="index.html">Go to Nieve’s Puzzle</a>';
+        });
+      })();
+    </script>
+  </body>
+</html>

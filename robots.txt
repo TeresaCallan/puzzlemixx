@@ -1,2 +1,3 @@
 User-agent: *
-Disallow: /
+Disallow: /admin.html
+Disallow: /preview-k7m3q9/
