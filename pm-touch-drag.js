@@ -1,7 +1,7 @@
 // Touch drag and drop for phones and iPads.
 // Browsers don't fire drag-and-drop events for fingers, so a tap was the only way to move a piece (select,
 // then tap a slot). Here: press and hold a piece briefly to pick it up, drag it, and let go over a slot
-// (Mental Workout), a song pile (Sort by song) or anywhere on the pile to move it. A quick tap still
+// (Mental Workout), a song pile (The Lazy Workout) or anywhere on the pile to move it. A quick tap still
 // selects and plays the clip as before; a quick swipe still scrolls the page.
 // Uses the puzzle page's own functions: attemptPlace, attemptSort, saveMessyPosition, render.
 (function () {
