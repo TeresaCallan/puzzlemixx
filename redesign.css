@@ -336,11 +336,11 @@ yt-video iframe { position:absolute; inset:0; width:100%; height:100%; border:0;
   .timeline .slot.correct .placed-reel .reel-play { display:grid; place-items:center; top:50%; left:50%; right:auto; bottom:auto; transform:translate(-50%,-30%); width:18px; height:18px; border-radius:50%; background:#ffffffd9; color:#3B1F5C; opacity:1; box-shadow:0 1px 4px #0006; }
   .timeline .slot.correct .placed-reel .play-icon { font-size:7px; margin-left:1px; }
   .timeline .slot.correct .placed-reel .reel-sound { display:none; }
-  .rewatch-tip { position:absolute; z-index:20; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%); width:max-content; max-width:180px; padding:7px 11px; border-radius:10px; background:#3B1F5C; color:#fff; font:700 12px/1.25 Manrope,system-ui,sans-serif; text-align:center; box-shadow:0 6px 18px #3b1f5c55; pointer-events:none; animation:rewatchTipIn .25s ease both; }
-  .rewatch-tip::after { content:''; position:absolute; top:100%; left:50%; margin-left:-6px; border:6px solid transparent; border-top-color:#3B1F5C; }
+  .rewatch-tip { position:absolute; z-index:40; top:calc(100% + 8px); left:50%; transform:translateX(-50%); width:max-content; max-width:180px; padding:7px 11px; border-radius:10px; background:#3B1F5C; color:#fff; font:700 12px/1.25 Manrope,system-ui,sans-serif; text-align:center; box-shadow:0 6px 18px #3b1f5c55; pointer-events:none; animation:rewatchTipIn .25s ease both; }
+  .rewatch-tip::after { content:''; position:absolute; bottom:100%; left:50%; margin-left:-6px; border:6px solid transparent; border-bottom-color:#3B1F5C; }
   .timeline .slot[data-slot$="1"] .rewatch-tip, .timeline .slot[data-slot$="6"] .rewatch-tip { left:0; transform:none; }
   .timeline .slot[data-slot$="1"] .rewatch-tip::after, .timeline .slot[data-slot$="6"] .rewatch-tip::after { left:22px; }
   .timeline .slot[data-slot$="5"] .rewatch-tip, .timeline .slot[data-slot$="0"] .rewatch-tip { left:auto; right:0; transform:none; }
   .timeline .slot[data-slot$="5"] .rewatch-tip::after, .timeline .slot[data-slot$="0"] .rewatch-tip::after { left:auto; right:16px; }
 }
-@keyframes rewatchTipIn { from { opacity:0; translate:0 4px; } to { opacity:1; translate:0 0; } }
+@keyframes rewatchTipIn { from { opacity:0; translate:0 -4px; } to { opacity:1; translate:0 0; } }
