@@ -345,3 +345,20 @@ yt-video iframe { position:absolute; inset:0; width:100%; height:100%; border:0;
   .timeline .slot[data-slot$="5"] .rewatch-tip::after, .timeline .slot[data-slot$="0"] .rewatch-tip::after { left:auto; right:16px; }
 }
 @keyframes rewatchTipIn { from { opacity:0; translate:0 -4px; } to { opacity:1; translate:0 0; } }
+
+/* Phones, The Lazy Workout: pop-up listing the clips already sorted into an unfinished song */
+.pile-peek { width:min(92vw,420px); padding:22px 18px 18px; border:0; border-radius:18px; background:#fff; color:var(--ink); box-shadow:0 18px 50px #2a174566; }
+.pile-peek::backdrop { background:#1b142699; }
+.pile-peek-close { position:absolute; top:8px; right:12px; border:0; background:transparent; color:#3B1F5C; font-size:28px; line-height:1; cursor:pointer; }
+.pile-peek-title { margin:0 34px 14px 0; font:500 12px "DM Mono",monospace; letter-spacing:.1em; text-transform:uppercase; color:#6B2FA3; }
+.pile-peek-reels { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.pile-peek-reels .peek-reel { min-height:0; aspect-ratio:16/9; height:auto; border-radius:10px; }
+.pile-peek-empty { grid-column:1/-1; margin:6px 0; color:var(--muted); font:600 14px Manrope,system-ui,sans-serif; }
+.pile-peek-note { margin:12px 0 0; color:var(--muted); font:600 12.5px/1.3 Manrope,system-ui,sans-serif; }
+@media (max-width:760px) {
+  .game.sort-mode .sort-piles .song-pile:has(.pile-tip) { overflow:visible; z-index:50; }
+  .sort-piles .song-pile[data-pile="1"] .pile-tip, .sort-piles .song-pile[data-pile="6"] .pile-tip { left:0; transform:none; }
+  .sort-piles .song-pile[data-pile="1"] .pile-tip::after, .sort-piles .song-pile[data-pile="6"] .pile-tip::after { left:22px; }
+  .sort-piles .song-pile[data-pile="5"] .pile-tip, .sort-piles .song-pile[data-pile="10"] .pile-tip { left:auto; right:0; transform:none; }
+  .sort-piles .song-pile[data-pile="5"] .pile-tip::after, .sort-piles .song-pile[data-pile="10"] .pile-tip::after { left:auto; right:16px; }
+}

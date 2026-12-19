@@ -828,6 +828,7 @@ function renderSortView() {
     });
     target.querySelector('.song-pile-action').addEventListener('click', () => {
       if (isComplete) showSongReward(pile.id);
+      else if (!selected) showPilePeek(pile);
       else attemptSort(selected, pile.id);
     });
     target.addEventListener('dragover', (event) => {
@@ -863,6 +864,53 @@ function createCompletedWorkoutBrandButton() {
   return button;
 }
 
+// Phones, The Lazy Workout: tapping an unfinished song (with no clip selected) shows the clips already sorted into it,
+// so players can watch and listen to them again. Bigger screens show these clips inside the song boxes already.
+let pilePeekDialog = null;
+function showPilePeek(pile) {
+  if (!window.matchMedia('(max-width:760px)').matches) return;
+  if (!pilePeekDialog) {
+    pilePeekDialog = document.createElement('dialog');
+    pilePeekDialog.className = 'pile-peek';
+    pilePeekDialog.innerHTML = '<button class="pile-peek-close" type="button" aria-label="Close">×</button><p class="pile-peek-title"></p><div class="pile-peek-reels"></div><p class="pile-peek-note">Tap a clip to watch and listen again.</p>';
+    document.body.append(pilePeekDialog);
+    pilePeekDialog.querySelector('.pile-peek-close').addEventListener('click', () => pilePeekDialog.close());
+    pilePeekDialog.addEventListener('click', (event) => { if (event.target === pilePeekDialog) pilePeekDialog.close(); });
+    pilePeekDialog.querySelector('.pile-peek-reels').addEventListener('click', (event) => { if (event.target.closest('.reel')) pilePeekDialog.close(); }, true);
+  }
+  const clips = pile.clips.filter((n) => sortedPileByClip.get(n) === pile.id);
+  pilePeekDialog.querySelector('.pile-peek-title').textContent = `Song ${pad(pile.id)} · ${clips.length} of ${pile.clips.length} sorted`;
+  const area = pilePeekDialog.querySelector('.pile-peek-reels');
+  area.replaceChildren();
+  if (!clips.length) area.innerHTML = '<p class="pile-peek-empty">No clips in this song yet.</p>';
+  clips.forEach((n) => {
+    const reel = createReel(n, { selectable: false });
+    reel.draggable = false;
+    reel.classList.add('peek-reel');
+    area.append(reel);
+  });
+  pilePeekDialog.querySelector('.pile-peek-note').hidden = !clips.length;
+  pilePeekDialog.showModal();
+}
+
+// Phones: the first time a player sorts a clip into a song that isn't finished yet, a bubble says songs can be tapped.
+function showPileTip(pileId) {
+  try {
+    if (!window.matchMedia('(max-width:760px)').matches || localStorage.getItem('pmPileTip')) return;
+    localStorage.setItem('pmPileTip', '1');
+  } catch (e) { return; }
+  const target = document.querySelector(`.sort-piles .song-pile[data-pile="${pileId}"]`);
+  if (!target) return;
+  const tip = document.createElement('div');
+  tip.className = 'rewatch-tip pile-tip';
+  tip.setAttribute('role', 'status');
+  tip.textContent = 'Tap a song to see its clips.';
+  target.append(tip);
+  const close = () => { tip.remove(); document.removeEventListener('pointerdown', close, true); };
+  setTimeout(() => document.addEventListener('pointerdown', close, true), 50);
+  setTimeout(close, 5000);
+}
+
 function attemptSort(clip, pileId) {
   if (!clip || sortedPileByClip.has(clip)) return;
   const correctPile = songPileForClip(clip);
@@ -879,6 +927,7 @@ function attemptSort(clip, pileId) {
     playHappySound();
     setTimeout(() => target?.classList.remove('correct-add'), 520);
     if (completedThisSong) setTimeout(() => showSongReward(pileId), 620);
+    else showPileTip(pileId);
   } else {
     const target = document.querySelector(`[data-pile="${pileId}"]`);
     target?.classList.add('wrong-add');
