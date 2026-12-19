@@ -1018,11 +1018,30 @@ function attemptPlace(clip, slot) {
     playHappySound();
     render();
     if (placed.size === TOTAL) setTimeout(completeMovie, 420);
+    else showRewatchTip(slot);
   } else {
     const target = document.querySelector(`[data-slot="${slot}"]`);
     target?.classList.add('wrong');
     setTimeout(() => target?.classList.remove('wrong'), 380);
   }
+}
+
+// Phones: the first time a player places a tile, a small bubble tells them placed tiles can be tapped to rewatch.
+function showRewatchTip(slot) {
+  try {
+    if (!window.matchMedia('(max-width:760px)').matches || localStorage.getItem('pmRewatchTip')) return;
+    localStorage.setItem('pmRewatchTip', '1');
+  } catch (e) { return; }
+  const target = document.querySelector(`.timeline .slot[data-slot="${slot}"]`);
+  if (!target) return;
+  const tip = document.createElement('div');
+  tip.className = 'rewatch-tip';
+  tip.setAttribute('role', 'status');
+  tip.textContent = 'Forgot a tile? Tap it to rewatch.';
+  target.append(tip);
+  const close = () => { tip.remove(); document.removeEventListener('pointerdown', close, true); };
+  setTimeout(() => document.addEventListener('pointerdown', close, true), 50);
+  setTimeout(close, 5000);
 }
 
 function playClip(n) {
