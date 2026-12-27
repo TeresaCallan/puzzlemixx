@@ -30,8 +30,8 @@ const SONG_REWARD_MOVIE_CLIPS = new Map(SONG_PILES.map((pile) => [pile.id, [pile
 // Demo videos shown in the “Won workouts” section (Nieve only). The pop-up reward is always the CompletePeace.
 // 14 Dec 2026: the reward is now the LIVE demo (all-gym-footage version, metimeTtime channel).
 // The earlier animated (ethereal) demos stay available behind the “Animated Bonus” button in the player.
-const DEMO_YOUTUBE_IDS = ["kOCcfJmmMOw", "3p_4HLdX2wU", "DpNEmqbUfNI", "d9jp-cB0uT8", "HKmJKGkKIY8", "YSVclhtaVv8", "uDbwFPVcEms", "BqGtklxVFLo", "fUcdu8HDIrM", "pHcbt1rfIqY"];
-const ANIMATED_BONUS_YOUTUBE_IDS = ["4Z3Lv5KydlQ", "IMgwckHvfK8", "ECzpHlwYh3s", "_iPiZu6pm3o", "rKp5cGjnrvs", "zZIluADS8CY", "BFwT5uhQWJw", "aYdJMFkMQJo", "HfaYpS1LN54", "Hs9XBLgJ75c"];
+const DEMO_YOUTUBE_IDS = ["kOCcfJmmMOw", "3p_4HLdX2wU", "DpNEmqbUfNI", "d9jp-cB0uT8", "HKmJKGkKIY8", "YSVclhtaVv8", "uDbwFPVcEms", "BqGtklxVFLo", "1zG5xLvXNUo", "SIibO5JJDis"];
+const ANIMATED_BONUS_YOUTUBE_IDS = ["4Z3Lv5KydlQ", "IMgwckHvfK8", "ECzpHlwYh3s", "_iPiZu6pm3o", "rKp5cGjnrvs", "zZIluADS8CY", "BFwT5uhQWJw", "aYdJMFkMQJo", "gv9V7-5YSOg", "Hs9XBLgJ75c"];
 const SONG_REWARDS = COMPLETE_PEACE_YOUTUBE_IDS.map((completeId, index) => {
   const videoId = DEMO_YOUTUBE_IDS[index] || completeId;
   return { url: `https://youtu.be/${videoId}`, videoId, animatedId: ANIMATED_BONUS_YOUTUBE_IDS[index] || null, id: index + 1 };
