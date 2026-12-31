@@ -456,7 +456,7 @@ const PM = {
   roundPoints(player = state.player) { return roundPointsOf(player, phaseKey()); },
 
   // Terms agreement, kept privately with the account (only the player and the admin can read it).
-  TERMS_VERSION: 7,
+  TERMS_VERSION: 8,
   async myConsent() {
     if (!state.user || !db) return null;
     try { const snap = await getDoc(doc(db, 'players', state.user.uid, 'private', 'consent')); return snap.exists() ? snap.data() : null; }
