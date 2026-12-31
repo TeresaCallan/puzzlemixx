@@ -716,7 +716,7 @@ function updateCountdown() {
   if (!PM.inPlay()) {   // waiting: count up the registered players towards the next round's target
     const n = PM.state.players;
     const goal = PM.playersTarget();
-    if (label) label.textContent = `Share your practice wins! Game starts at ${goal} players!`;
+    if (label) label.innerHTML = `Share your practice wins! <em class="pm-start-glow">Game starts at ${Number(goal)} players!</em>`;   // glows until the target is reached
     el.textContent = typeof n === 'number' ? `${Math.min(n, goal)} / ${goal} players` : `— / ${goal} players`;
     box?.classList.add('is-countup');
     box?.style.setProperty('--pm-players', `${Math.min(100, Math.round(((n || 0) / goal) * 100))}%`);
