@@ -426,7 +426,9 @@
   html, body { overflow-x:clip; }
   .pm-page .sticky-prize-centre { min-width:0; }
   .pm-page .contest-countdown { min-width:0; }
-  .pm-page .contest-countdown #contest-countdown-label { display:none; }
+  /* only the glowing "Game starts at N players!" shows here (31 Dec) */
+  .pm-page .contest-countdown #contest-countdown-label { font-size:0 !important; line-height:1.2; }
+  .pm-page .contest-countdown #contest-countdown-label .pm-start-glow { font-size:10px; padding:1px 7px; }
   .pm-page .contest-countdown strong { white-space:nowrap; font-size:13px; }
 }
 @media (max-width:350px) {

@@ -289,6 +289,7 @@ async function checkConsent(s) {
   openConsent(current);
 }
 function openConsent(current) {
+  const tv = document.getElementById('consent-terms-version'); if (tv) tv.textContent = PM.TERMS_VERSION;
   $('#consent-id').value = PM.state.player?.name || '';
   checkConsentId();
   if (current?.country) $('#consent-country').value = current.country;

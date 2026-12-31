@@ -6,8 +6,8 @@
     <title>PuzzleMixx — Leaderboard</title>
     <link rel="icon" href="assets/puzzlemixx-brand-mark.webp" />
     <link rel="stylesheet" href="styles.css?v=redesign-5" />
-    <link rel="stylesheet" href="leaderboard.css?v=redesign-10" />
-    <link rel="stylesheet" href="pm.css?v=63" />
+    <link rel="stylesheet" href="leaderboard.css?v=redesign-11" />
+    <link rel="stylesheet" href="pm.css?v=64" />
   </head>
   <body class="leaderboard-page pm-page">
     <header class="leaderboard-sticky" id="leaderboard-sticky" aria-hidden="true" inert>
@@ -233,7 +233,7 @@
 
     <dialog class="prize-dialog pm-dialog" id="consent-dialog" aria-labelledby="consent-title">
       <button class="prize-dialog-close" type="button" data-close-dialog aria-label="Close">×</button>
-      <p class="card-kicker">Terms &amp; Conditions · version 3</p>
+      <p class="card-kicker">Terms &amp; Conditions · version <span id="consent-terms-version">8</span></p>
       <h2 id="consent-title">A quick check before you play</h2>
       <p>We’ve updated our <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a>. Please confirm your Player ID and details to keep playing for prizes.</p>
       <form id="consent-form" class="pm-form" novalidate>
@@ -315,7 +315,7 @@
     <script src="firebase-config.js?v=5"></script>
     <script type="module" src="pm-points.js?v=34"></script>
     <script src="pm-menu.js?v=9"></script>
-    <script type="module" src="leaderboard-app.js?v=35"></script>
+    <script type="module" src="leaderboard-app.js?v=36"></script>
       <script src="pm-words.js?v=13"></script>
   </body>
 </html>
