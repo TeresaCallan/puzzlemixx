@@ -185,7 +185,7 @@ async function loadAbout() {
     $('#about-count').textContent = all.length ? `(${all.length} ${all.length === 1 ? 'player' : 'players'})` : '';
     $('#about-empty').hidden = all.length > 0;
     const label = (k, v) => (PM.ABOUT[k]?.find(([x]) => x === v)?.[1]) || v;
-    const countryName = (c) => { try { return new Intl.DisplayNames(['en-GB'], { type: 'region' }).of(c); } catch { return c; } };
+    const countryName = (c) => { if (c === 'QC') return 'Canada – Quebec'; try { return new Intl.DisplayNames(['en-GB'], { type: 'region' }).of(c); } catch { return c; } };
     const area = (p) => (String(p || '').toUpperCase().replace(/\s+/g, ' ').trim().match(/^[A-Z]{1,2}[0-9][0-9A-Z]?/) || [String(p || '').split(' ')[0]])[0];
     const groups = [
       ['Age range', (a) => a.ageBand && label('ageBand', a.ageBand)],
