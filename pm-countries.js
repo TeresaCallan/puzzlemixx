@@ -1,7 +1,7 @@
 // Where PuzzleMixx prizes can be sent. Anyone can play; only these countries can receive prizes.
 // To add a country later: add its code to PRIZE_COUNTRIES (and update terms.html section 3).
 (function () {
-  var PRIZE_COUNTRIES = ['GB', 'IE', 'AU', 'NZ', 'US', 'CA'];   // US and Canada (outside Quebec) added 1 Jan 2027, T&Cs v9
+  var PRIZE_COUNTRIES = ['GB', 'IE', 'AU', 'NZ', 'US', 'CA', 'NL', 'MT'];   // US, Canada (outside Quebec) added 1 Jan 2027 (T&Cs v9); Netherlands, Malta 1 Jan 2027 (v10)
   var NAMES = {
     GB: 'United Kingdom', IE: 'Ireland', AU: 'Australia', NZ: 'New Zealand', US: 'United States', CA: 'Canada (outside Quebec)', QC: 'Canada – Quebec',
     FR: 'France', DE: 'Germany', ES: 'Spain', IT: 'Italy', PT: 'Portugal', NL: 'Netherlands', BE: 'Belgium',

@@ -433,7 +433,7 @@ function idReady(input) { const c = idChecks.get(input); return Boolean(c && c.o
 const checkSignupId = watchPlayerId($('#signup-name'), $('#signup-id-result'));
 const checkRenameId = watchPlayerId($('#rename-input'), $('#rename-id-result'));
 const checkConsentId = watchPlayerId($('#consent-id'), $('#consent-id-result'));
-// Country: anyone can play; prizes go to the countries in pm-countries.js (UK, Ireland, Australia, New Zealand, US, Canada except Quebec).
+// Country: anyone can play; prizes go to the countries in pm-countries.js (UK, Ireland, Australia, New Zealand, US, Canada except Quebec, Netherlands, Malta).
 const COUNTRY_KEY = 'pmCountry';
 function fillCountries(select) {
   window.PM_COUNTRIES.all.forEach((c) => { const o = document.createElement('option'); o.value = c.code; o.textContent = c.name; select.append(o); });

@@ -456,7 +456,7 @@ const PM = {
   roundPoints(player = state.player) { return roundPointsOf(player, phaseKey()); },
 
   // Terms agreement, kept privately with the account (only the player and the admin can read it).
-  TERMS_VERSION: 9,
+  TERMS_VERSION: 10,
   async myConsent() {
     if (!state.user || !db) return null;
     try { const snap = await getDoc(doc(db, 'players', state.user.uid, 'private', 'consent')); return snap.exists() ? snap.data() : null; }
@@ -531,7 +531,7 @@ const PM = {
       fullName: clean(form.fullName, 80), address: clean(form.address, 400), country: clean(form.country, 6),
       email: clean(form.email, 120), gym: clean(form.gym, 160), charity: clean(form.charity, 160), createdAt: serverTimestamp()
     };
-    if (!(window.PM_COUNTRIES?.prize || ['GB', 'IE', 'AU', 'NZ', 'US', 'CA']).includes(data.country)) throw new Error('Prizes can only be sent to the United Kingdom, Ireland, Australia, New Zealand, the United States or Canada (except Quebec).');
+    if (!(window.PM_COUNTRIES?.prize || ['GB', 'IE', 'AU', 'NZ', 'US', 'CA', 'NL', 'MT']).includes(data.country)) throw new Error('Prizes can only be sent to the United Kingdom, Ireland, Australia, New Zealand, the United States, Canada (except Quebec), the Netherlands or Malta.');
     if (!data.fullName || !data.address || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email)) throw new Error('Please add your name, postal address and email address.');
     await setDoc(doc(db, 'prizes', `${round}_${state.user.uid}`), data);
     await emailAdmin(`PuzzleMixx: prize details from round ${round + 1} winner (${['', '1st', '2nd', '3rd'][place]} place)`, {
